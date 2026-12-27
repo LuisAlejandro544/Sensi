@@ -313,8 +313,12 @@ fun AppNavigation(
             composable(AppRoute.Shizuku.route) {
                 ShizukuScreen(
                     status = uiState.shizukuStatus,
+                    boosterState = uiState.boosterState,
                     onRefreshStatus = { viewModel.refreshShizukuStatus() },
                     onRequestPermission = { viewModel.requestShizukuPermission() },
+                    onSelectDownscale = { viewModel.updateBoosterDownscale(it) },
+                    onLaunchFreeFire = { pkg -> viewModel.launchFreeFireWithBooster(pkg) },
+                    onDeactivateBooster = { viewModel.deactivateBoosterAndRestore() },
                     onCreateOpenShizukuIntent = shizukuManager::createOpenShizukuIntent,
                     onCreateDownloadShizukuIntent = shizukuManager::createDownloadShizukuIntent,
                     onNotify = { message -> showQuickMessage(message) }

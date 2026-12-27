@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,12 +22,16 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RocketLaunch
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,32 +39,45 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.pulsosensi.app.domain.model.BoosterDownscaleOption
+import com.pulsosensi.app.domain.model.BoosterPolicy
+import com.pulsosensi.app.domain.model.BoosterSessionState
 import com.pulsosensi.app.domain.model.ShizukuConnectionState
 import com.pulsosensi.app.domain.model.ShizukuStatus
 import com.pulsosensi.app.ui.components.InfoKeyValueRow
 import com.pulsosensi.app.ui.components.MetricTile
 import com.pulsosensi.app.ui.components.SectionCard
 import com.pulsosensi.app.ui.components.SectionHeader
+import com.pulsosensi.app.ui.components.SelectableOptionCard
 import com.pulsosensi.app.ui.theme.ObsidianBg
 import com.pulsosensi.app.ui.theme.SignalCyan
 import com.pulsosensi.app.ui.theme.SignalEmerald
 import com.pulsosensi.app.ui.theme.SignalOrange
 import com.pulsosensi.app.ui.theme.SlateSurface
+import com.pulsosensi.app.ui.theme.SlateSurfaceElevated
 import com.pulsosensi.app.ui.theme.TextPrimary
 import com.pulsosensi.app.ui.theme.TextSecondary
 
 /**
- * Pantalla dedicada para integrar y verificar la conexión con Shizuku/Sui
- * (exclusiva para **Android 11 o superior / API 30+**) antes de añadir las
- * opciones del Game Booster exclusivo para Free Fire.
+ * Pantalla dedicada para Shizuku/Sui y el Game Booster exclusivo de Free Fire
+ * (**Android 11 o superior / API 30+**).
+ *
+ * Los scripts `.sh` empaquetados en `assets/booster/` se ejecutan exclusivamente
+ * mediante Shizuku UserService al pulsar «Abrir Free Fire» y se desactivan/restauran
+ * automáticamente al salir del juego, apagar o reiniciar el teléfono.
  */
 @Composable
 fun ShizukuScreen(
     status: ShizukuStatus,
+    boosterState: BoosterSessionState,
     onRefreshStatus: () -> Unit,
     onRequestPermission: () -> Unit,
+    onSelectDownscale: (BoosterDownscaleOption) -> Unit,
+    onLaunchFreeFire: (String) -> Unit,
+    onDeactivateBooster: () -> Unit,
     onCreateOpenShizukuIntent: () -> Intent?,
     onCreateDownloadShizukuIntent: () -> Intent,
     onNotify: (String) -> Unit
@@ -87,7 +105,7 @@ fun ShizukuScreen(
         ShizukuConnectionState.UNSUPPORTED_ANDROID_VERSION ->
             "El Game Booster con Shizuku solo funciona en Android 11 o superior (donde Shizuku se activa sin PC por depuración inalámbrica). El generador de sensibilidad, la calibración táctil y el análisis de video siguen funcionando en tu teléfono."
         ShizukuConnectionState.READY ->
-            "El servicio está activo y autorizado. PulsoSensi ya puede usar ShizukuPackageManager (IPackageManager) y preparar el Game Booster de Free Fire."
+            "El servicio está activo y autorizado. Ya puedes pulsar «Abrir Free Fire» para ejecutar los scripts .sh exclusivamente con Shizuku."
         ShizukuConnectionState.PERMISSION_REQUIRED ->
             "Shizuku está encendido. Pulsa «Autorizar Shizuku» para conceder acceso a PulsoSensi."
         ShizukuConnectionState.PERMISSION_DENIED_PERMANENTLY ->
@@ -97,7 +115,7 @@ fun ShizukuScreen(
         ShizukuConnectionState.UNSUPPORTED_PRE_V11 ->
             "Tu versión de Shizuku es anterior a v11 y no es compatible. Actualízala desde la página oficial."
         ShizukuConnectionState.NOT_INSTALLED ->
-            "Instala Shizuku (o Sui si usas Magisk) para habilitar funciones privilegiadas sin root obligatorio."
+            "Instala Shizuku (o Sui si usas Magisk) para ejecutar los scripts .sh del Game Booster sin root obligatorio."
     }
 
     LazyColumn(
@@ -107,7 +125,7 @@ fun ShizukuScreen(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Estado general de la conexión
+        // Estado general de Shizuku
         item {
             SectionCard(
                 containerColor = SlateSurface,
@@ -139,7 +157,6 @@ fun ShizukuScreen(
                         )
                     }
 
-                    // Acciones principales según estado real
                     when (status.connectionState) {
                         ShizukuConnectionState.PERMISSION_REQUIRED -> {
                             Button(
@@ -249,6 +266,183 @@ fun ShizukuScreen(
             }
         }
 
+        // Panel principal del Game Booster exclusivo para Free Fire
+        item {
+            val canLaunch = status.isReadyForBooster && !boosterState.isRunning
+            val hasNormal = status.isFreeFireInstalled
+            val hasMax = status.isFreeFireMaxInstalled
+
+            SectionCard(
+                containerColor = SlateSurface,
+                borderColor = if (boosterState.isActive) SignalEmerald.copy(alpha = 0.6f) else SignalOrange.copy(alpha = 0.4f)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SectionHeader(
+                        title = "Game Booster · Free Fire (Shizuku)",
+                        subtitle = boosterState.statusMessage,
+                        icon = Icons.Rounded.RocketLaunch,
+                        accent = if (boosterState.isActive) SignalEmerald else SignalOrange
+                    )
+
+                    Text(
+                        text = "Escalado interno de resolución (Android 12+ · cmd game):",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary
+                    )
+
+                    BoosterDownscaleOption.entries.forEach { option ->
+                        SelectableOptionCard(
+                            title = option.label,
+                            subtitle = if (option == BoosterDownscaleOption.RES_85) {
+                                "Equilibrio ideal entre nitidez y FPS en equipos que se traban."
+                            } else {
+                                "Factor downscale: ${option.value}"
+                            },
+                            selected = boosterState.selectedDownscale == option,
+                            onClick = { onSelectDownscale(option) },
+                            accent = SignalCyan
+                        )
+                    }
+
+                    if (hasNormal) {
+                        Button(
+                            onClick = { onLaunchFreeFire(BoosterPolicy.FREE_FIRE_PACKAGE) },
+                            enabled = canLaunch,
+                            colors = ButtonDefaults.buttonColors(containerColor = SignalEmerald),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                        ) {
+                            if (boosterState.isRunning) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.dp,
+                                    color = ObsidianBg
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Abrir Free Fire",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    }
+
+                    if (hasMax) {
+                        Button(
+                            onClick = { onLaunchFreeFire(BoosterPolicy.FREE_FIRE_MAX_PACKAGE) },
+                            enabled = canLaunch,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (hasNormal) SignalCyan else SignalEmerald
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = if (hasNormal) "Abrir Free Fire MAX" else "Abrir Free Fire",
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                            )
+                        }
+                    }
+
+                    if (!hasNormal && !hasMax) {
+                        Button(
+                            onClick = { onNotify("Instala Free Fire o Free Fire MAX para usar este botón.") },
+                            enabled = false,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                        ) {
+                            Text("Abrir Free Fire (no detectado)")
+                        }
+                    }
+
+                    if (boosterState.isActive || boosterState.pendingRestoreAfterReboot) {
+                        OutlinedButton(
+                            onClick = onDeactivateBooster,
+                            enabled = !boosterState.isRunning,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.StopCircle,
+                                contentDescription = null,
+                                tint = SignalOrange,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Desactivar y restaurar ahora")
+                        }
+                    }
+
+                    Text(
+                        text = "Scripts incluidos en assets/booster/ (solo vía Shizuku UserService): diagnostico_ram_cpu.sh, cerrar_apps_fondo.sh, compilar_juego.sh, modo_juego_rendimiento.sh y restaurar_modo_juego.sh.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                }
+            }
+        }
+
+        // Resultados reales de la última ejecución de scripts .sh
+        if (boosterState.lastResults.isNotEmpty()) {
+            item {
+                SectionCard {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SectionHeader(
+                            title = "Salida real de los scripts .sh",
+                            subtitle = "Resultado devuelto por Shizuku UserService",
+                            icon = Icons.Rounded.Terminal,
+                            accent = SignalCyan
+                        )
+
+                        boosterState.lastResults.forEach { result ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(SlateSurfaceElevated, RoundedCornerShape(12.dp))
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                InfoKeyValueRow(
+                                    label = result.scriptId.fileName,
+                                    value = if (result.succeeded) "OK (0)" else "Código ${result.exitCode}",
+                                    valueColor = if (result.succeeded) SignalEmerald else SignalOrange
+                                )
+                                if (result.output.isNotBlank()) {
+                                    Text(
+                                        text = result.output,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontFamily = FontFamily.Monospace
+                                        ),
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Diagnóstico detallado del entorno Android / Shizuku / Sui / Free Fire
         item {
             SectionCard {
@@ -299,25 +493,6 @@ fun ShizukuScreen(
             }
         }
 
-        // Estado de la siguiente fase (Game Booster para Free Fire)
-        item {
-            SectionCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SectionHeader(
-                        title = "Game Booster para Free Fire (Android 11+)",
-                        subtitle = "Integración base de Shizuku lista para la siguiente fase",
-                        icon = Icons.Rounded.RocketLaunch,
-                        accent = SignalOrange
-                    )
-                    Text(
-                        text = "Ya quedó integrado ShizukuProvider, el ciclo de vida del binder, la verificación de Android 11+ y la clase Java exacta ShizukuPackageManager (`IPackageManager.Stub.asInterface(new ShizukuBinderWrapper(SystemServiceHelper.getSystemService(\"package\")))` + `grantRuntimePermission`). En el siguiente paso añadiremos las opciones del Game Booster exclusivo para Free Fire.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                }
-            }
-        }
-
         // Guía rápida sin PC (Android 11+)
         item {
             SectionCard {
@@ -339,7 +514,7 @@ fun ShizukuScreen(
                         color = TextSecondary
                     )
                     Text(
-                        text = "3. Tras cada reinicio del teléfono, vuelve a iniciar Shizuku desde la misma app (en Android 11+ no necesitas PC).",
+                        text = "3. Tras reiniciar el teléfono, vuelve a iniciar Shizuku: si quedó una sesión pendiente, PulsoSensi ejecutará restaurar_modo_juego.sh automáticamente.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )

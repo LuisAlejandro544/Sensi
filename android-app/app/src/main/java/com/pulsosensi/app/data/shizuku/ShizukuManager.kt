@@ -28,7 +28,8 @@ import rikka.sui.Sui
  *   `ShizukuPackageManager.grantRuntimePermission(...)`.
  */
 class ShizukuManager(
-    private val context: Context
+    private val context: Context,
+    private val onShizukuReady: (() -> Unit)? = null
 ) {
     private val _statusFlow = MutableStateFlow(ShizukuStatus())
     val statusFlow: StateFlow<ShizukuStatus> = _statusFlow.asStateFlow()
@@ -85,7 +86,11 @@ class ShizukuManager(
 
     /** Recalcula el estado real de Android 11+, Shizuku, Sui y juegos instalados. */
     fun refreshStatus(errorOverride: String? = null) {
-        _statusFlow.value = buildSnapshot(errorOverride)
+        val snapshot = buildSnapshot(errorOverride)
+        _statusFlow.value = snapshot
+        if (snapshot.isReadyForBooster) {
+            onShizukuReady?.invoke()
+        }
     }
 
     /**

@@ -19,11 +19,17 @@ Plan evolutivo por fases para PulsoSensi (app Android Kotlin + motor nativo Rust
   - Segmentación de levantamientos verticales y métricas medianas (velocidad, distancia, duración, ángulo, curvatura y estilo).
   - Pruebas unitarias en Rust (`cargo test`) y verificación en CI (`cargo check`, `cargo ndk` para 32 y 64 bits, `cargo clean`).
 - [x] **CI en GitHub Actions (solo APK Debug)**: compilación automatizada sin PC con `sdkmanager` directo (`platforms;android-37.1`), NDK, Rust `1.101.0`, `cargo-ndk 4.1.2` y Gradle `9.9.4`.
+- [x] **Integración oficial de Shizuku / Sui (Android 11+) y Game Booster exclusivo para Free Fire**:
+  - `ShizukuProvider`, `ShizukuManager`, `ShizukuPackageManager.java` (exacto con stub `compileOnly` en `hidden-api-stub/`).
+  - `BoosterUserService` (AIDL con `destroy() = 16777114`) ejecutando scripts `.sh` exclusivos de Shizuku leídos desde `assets/booster/` sin escribir en almacenamiento externo.
+  - Scripts incluidos: `diagnostico_ram_cpu.sh`, `cerrar_apps_fondo.sh`, `compilar_juego.sh`, `modo_juego_rendimiento.sh` y `restaurar_modo_juego.sh`.
+  - Botón **«Abrir Free Fire»**, monitor temporal de salida (`GameBoosterMonitorService`), receptor de apagado/reinicio (`BoosterLifecycleReceiver`) y pruebas unitarias (`ShizukuStateResolverTest`, `BoosterPolicyTest`).
 - [x] **Documentación raíz completa**: `README.md`, `ROADMAP.md`, `STRUCTURE.md`, `AI_CONTEXT.md`, `AGENTS.md` y `README_AI.md`.
 
 ## En validación / siguiente iteración
 
-- [ ] **Primera ejecución real en GitHub Actions con Rust integrado**: validar tiempos de compilación, enlace de `libpulso_video_analyzer.so` en las tres ABIs (`armeabi-v7a`, `arm64-v8a`, `x86_64`) y ejecución de `cargo test` + `testDebugUnitTest`.
+- [ ] **Primera ejecución real en GitHub Actions con Rust + Shizuku + AIDL**: validar compilación de `hiddenApiStubJar`, `IBoosterUserService.aidl`, `libpulso_video_analyzer.so` en las 3 ABIs y ejecución de `cargo test` + `testDebugUnitTest`.
+- [ ] **Validación real de scripts `.sh` en dispositivo Android 11+/12+ con Shizuku**: verificar salida de `diagnostico_ram_cpu.sh`, `cerrar_apps_fondo.sh`, `compilar_juego.sh`, `modo_juego_rendimiento.sh` y restauración automática en `restaurar_modo_juego.sh` tras salir de Free Fire o reiniciar.
 - [ ] **Ajuste fino del detector de «Mostrar toques» en Rust**: calibrar umbrales de luminancia, saturación y contraste local a partir de grabaciones reales en pantallas con distintos brillos, compresores H.264 y HUDs claros/oscuros.
 - [ ] **Manejo explícito de videos en vertical vs horizontal**: validar rotación de metadatos (`METADATA_KEY_VIDEO_ROTATION`) antes de mapear `scale_to_device`.
 

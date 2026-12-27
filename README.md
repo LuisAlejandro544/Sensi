@@ -1,6 +1,6 @@
 # PulsoSensi
 
-Generador nativo de sensibilidades para Android (Kotlin + Jetpack Compose) con un motor nativo en **Rust 1.101.0** que analiza videos grabados con la opción **«Mostrar toques»** de Android para medir la velocidad y la trayectoria real de levantamiento de mira sin usar superposiciones, root, Shizuku ni servicios de accesibilidad.
+Generador nativo de sensibilidades para Android (Kotlin + Jetpack Compose) con un motor nativo en **Rust 1.101.0** que analiza videos grabados con la opción **«Mostrar toques»** de Android, y un módulo **Game Booster exclusivo para Free Fire (Android 11+)** impulsado únicamente por **Shizuku / Sui** mediante scripts `.sh` empaquetados dentro del APK (`assets/booster/`).
 
 En la raíz del repositorio se mantiene además una vista web mínima (`Hello World`) únicamente para compatibilidad con el entorno de vista previa web.
 
@@ -15,6 +15,15 @@ En la raíz del repositorio se mantiene además una vista web mínima (`Hello Wo
   - Marcación táctil de la zona de interés (ROI) sobre un fotograma real del video.
   - Detección del punto blanco táctil, segmentación de tirones verticales y cálculo de mediana (`cm/s`, distancia, duración, ángulo, curvatura y estilo) ejecutados exclusivamente en Rust (`libpulso_video_analyzer.so`, sin fallback en Kotlin).
 - **Arquitecturas compatibles**: soporte universal de 32 bits (`armeabi-v7a`) y 64 bits (`arm64-v8a`, `x86_64`) desde Android 7.0 (`minSdk = 24`) hasta `targetSdk = 37` (`compileSdk = 37.1`).
+- **Game Booster exclusivo para Free Fire (Android 11+ con Shizuku/Sui)**:
+  - Integración oficial de `ShizukuProvider`, `UserService` AIDL (`BoosterUserService`) y `ShizukuPackageManager.java` (`IPackageManager` + `ShizukuBinderWrapper` + `grantRuntimePermission`, stub `compileOnly` que no entra al APK).
+  - Scripts `.sh` empaquetados de forma segura en `android-app/app/src/main/assets/booster/` (enviados por `stdin` al `UserService`, nunca copiados a `/sdcard`), con validación estricta de `UID` (`2000` ADB o `0` Root) y lista blanca de paquetes (`com.dts.freefireth`, `com.dts.freefiremax`):
+    - `diagnostico_ram_cpu.sh` (RAM, swap, estado térmico y procesos pesados).
+    - `cerrar_apps_fondo.sh` (libera RAM cerrando apps de usuario y protegiendo teclado, launcher, Shizuku, PulsoSensi y Free Fire).
+    - `compilar_juego.sh` (`cmd package compile -m speed-profile -f`).
+    - `modo_juego_rendimiento.sh` (`cmd game` + `downscale` en Android 12+).
+    - `restaurar_modo_juego.sh` (`cmd game reset` / `standard` al salir, apagar o reiniciar el teléfono).
+  - Se activan únicamente al pulsar **«Abrir Free Fire»** y se desactivan/restauran automáticamente al salir del juego (`GameBoosterMonitorService`), en apagado (`ACTION_SHUTDOWN`) o tras reinicio (`ACTION_BOOT_COMPLETED`, ejecutando la restauración en cuanto Shizuku vuelve a conectarse).
 - **Persistencia local**: perfiles guardados con DataStore Preferences y `kotlinx.serialization`.
 - **Distribución**: orientado a publicación de APK en tiendas de terceros (como Uptodown) y compilación directa desde GitHub Actions sin necesidad de PC.
 
@@ -30,6 +39,8 @@ En la raíz del repositorio se mantiene además una vista web mínima (`Hello Wo
 | Puente nativo | `jni` (Rust crate) | `0.21.1` | Apache-2.0 / MIT |
 | Empaquetado NDK | `cargo-ndk` | `4.1.2` | Apache-2.0 / MIT |
 | Serialización | `serde` / `serde_json` / `kotlinx-serialization-json` | `1.0` / `1.0` / `1.13.0` | Apache-2.0 / MIT |
+| Privilegios ADB/Root | `dev.rikka.shizuku:api` / `provider` | `13.1.5` | MIT |
+| Acceso APIs ocultas | `org.lsposed.hiddenapibypass` | `4.3` | Apache-2.0 |
 | Vista web mínima | React + Vite + Tailwind CSS | Ver `package.json` | MIT |
 
 ## Compilar y obtener el APK sin PC (GitHub Actions)

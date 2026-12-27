@@ -10,6 +10,12 @@
 
     <uses-sdk tools:overrideLibrary="org.lsposed.hiddenapibypass" />
 
+    <!-- Permisos mínimos para restaurar el Game Booster al salir, apagar o reiniciar -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <!-- Permite detectar Shizuku y las ediciones de Free Fire en Android 11+ (visibilidad de paquetes) -->
     <queries>
         <package android:name="moe.shizuku.privileged.api" />
@@ -45,6 +51,28 @@
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <!-- Monitor temporal activo solo mientras Free Fire está abierto con Game Booster -->
+        <service
+            android:name=".data.shizuku.GameBoosterMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="game_booster_session_monitor" />
+        </service>
+
+        <!-- Receptor de apagado/reinicio para marcar o ejecutar la restauración del Game Booster -->
+        <receiver
+            android:name=".data.shizuku.BoosterLifecycleReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.ACTION_SHUTDOWN" />
+                <action android:name="android.intent.action.QUICKBOOT_POWEROFF" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

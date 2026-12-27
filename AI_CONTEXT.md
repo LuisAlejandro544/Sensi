@@ -5,7 +5,7 @@ Resumen denso del estado técnico, decisiones y restricciones reales de **PulsoS
 ## Propósito y arquitectura
 
 - **Raíz web (`src/App.tsx`)**: solo muestra `<h1>Hello World</h1>` centrado para que el entorno web compile y pase lint. No agregar lógica de negocio allí.
-- **App real (`android-app/`)**: aplicación Android nativa en **Kotlin + Jetpack Compose** con motor nativo en **Rust** integrado por JNI (análisis de video con «Mostrar toques») y soporte oficial de **Shizuku / Sui** (`13.1.5`) como base para el Game Booster exclusivo de Free Fire.
+- **App real (`android-app/`)**: aplicación Android nativa en **Kotlin + Jetpack Compose** con motor nativo en **Rust** integrado por JNI (análisis de video con «Mostrar toques») y soporte oficial de **Shizuku / Sui** (`13.1.5`) con **`BoosterUserService` AIDL** para ejecutar los scripts `.sh` del Game Booster exclusivo de Free Fire (Android 11+).
 - **Flujo de usuario**: multipantalla (Inicio, Asistente, Resultado, Auditoría de equipo, Perfiles, Analizar video, Shizuku y Game Booster, Ajustes). Nunca concentrar todo en una sola pantalla.
 
 ## Versiones verificadas (diciembre 2026)
@@ -40,4 +40,8 @@ Resumen denso del estado técnico, decisiones y restricciones reales de **PulsoS
   - Antes de analizar, el usuario selecciona obligatoriamente la opción de FPS jugados (`Normal ~30`, `Alto estándar ~60`, `Alto fluido ~90`, `Alto máximo ~120`).
   - `VideoFrameAnalyzer` reescala fotogramas a máx. `360 px` de ancho (hasta 25 s) en `Dispatchers.Default` y los envía incrementalmente a Rust para cuidar RAM en equipos básicos.
   - Se corrigió la sintaxis Kotlin-ismo `count in 6..=420` a `(6..=420).contains(&count)` en `tracker.rs`.
+- **Game Booster con Shizuku (`assets/booster/*.sh`)**:
+  - Se ejecuta **exclusivamente** mediante `BoosterUserService` (`IBoosterUserService.aidl` con `destroy() = 16777114` y `aidl = true`), enviando el contenido del `.sh` por `stdin` a `/system/bin/sh -s -- <pkg> <downscale>` (sin copiar scripts a `/sdcard` y validando `UID` 2000/0 dentro del propio script y en Java).
+  - Scripts: `diagnostico_ram_cpu.sh`, `cerrar_apps_fondo.sh`, `compilar_juego.sh`, `modo_juego_rendimiento.sh` y `restaurar_modo_juego.sh`.
+  - Se activan solo al pulsar **«Abrir Free Fire»**; se desactivan y restauran automáticamente al salir de Free Fire (`GameBoosterMonitorService`, `FOREGROUND_SERVICE_SPECIAL_USE`), al apagar (`ACTION_SHUTDOWN`) o al reconectar Shizuku tras un reinicio (`BoosterLifecycleReceiver` + `pendingRestoreAfterReboot` en `BoosterSessionStore`).
 - **Entorno local del agente**: el contenedor donde se edita código **no** tiene `java`, `gradle`, `kotlinc`, `cargo`, `rustc` ni Android NDK instalados; la verificación real de Android y Rust ocurre en GitHub Actions.

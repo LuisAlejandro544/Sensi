@@ -32,3 +32,5 @@
 -keep class moe.shizuku.** { *; }
 -keep class org.lsposed.hiddenapibypass.** { *; }
 -keep class com.pulsosensi.app.data.shizuku.ShizukuPackageManager { *; }
+-keep class com.pulsosensi.app.data.shizuku.BoosterUserService { *; }
+-keep class com.pulsosensi.app.data.shizuku.IBoosterUserService** { *; }

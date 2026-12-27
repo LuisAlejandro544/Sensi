@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pulsosensi.app.data.hardware.DeviceTelemetryReader
+import com.pulsosensi.app.data.shizuku.BoosterScriptManager
 import com.pulsosensi.app.data.shizuku.ShizukuManager
 import com.pulsosensi.app.data.storage.AppSettings
 import com.pulsosensi.app.data.storage.ProfilePreferencesRepository
 import com.pulsosensi.app.domain.engine.SensitivityEngine
+import com.pulsosensi.app.domain.model.BoosterDownscaleOption
+import com.pulsosensi.app.domain.model.BoosterSessionState
 import com.pulsosensi.app.domain.model.DeviceProfile
 import com.pulsosensi.app.domain.model.DpiMode
 import com.pulsosensi.app.domain.model.GripStyle
@@ -39,6 +42,7 @@ data class PulsoSensiUiState(
     val savedProfiles: List<SensitivityProfile> = emptyList(),
     val lastCalibration: TouchCalibrationSample? = null,
     val shizukuStatus: ShizukuStatus = ShizukuStatus(),
+    val boosterState: BoosterSessionState = BoosterSessionState(),
     val settings: AppSettings = AppSettings(),
     val userMessage: String? = null,
     val errorMessage: String? = null
@@ -53,7 +57,8 @@ class PulsoSensiViewModel(
     private val telemetryReader: DeviceTelemetryReader,
     private val repository: ProfilePreferencesRepository,
     private val engine: SensitivityEngine,
-    private val shizukuManager: ShizukuManager
+    private val shizukuManager: ShizukuManager,
+    private val boosterScriptManager: BoosterScriptManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PulsoSensiUiState())
@@ -69,6 +74,11 @@ class PulsoSensiViewModel(
         viewModelScope.launch {
             shizukuManager.statusFlow.collect { status ->
                 _uiState.update { it.copy(shizukuStatus = status) }
+            }
+        }
+        viewModelScope.launch {
+            boosterScriptManager.stateFlow.collect { booster ->
+                _uiState.update { it.copy(boosterState = booster) }
             }
         }
     }
@@ -293,6 +303,28 @@ class PulsoSensiViewModel(
         }
     }
 
+    fun updateBoosterDownscale(option: BoosterDownscaleOption) {
+        boosterScriptManager.updateDownscale(option)
+    }
+
+    fun launchFreeFireWithBooster(targetPackage: String) {
+        viewModelScope.launch {
+            boosterScriptManager.activateAndLaunch(targetPackage)
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(errorMessage = error.localizedMessage ?: "No se pudo iniciar Free Fire con Game Booster.")
+                    }
+                }
+        }
+    }
+
+    fun deactivateBoosterAndRestore() {
+        viewModelScope.launch {
+            boosterScriptManager.deactivateAndRestore("Game Booster desactivado manualmente y Android restaurado.")
+            _uiState.update { it.copy(userMessage = "Scripts restaurados.") }
+        }
+    }
+
     fun consumeUserMessage() {
         _uiState.update { it.copy(userMessage = null) }
     }
@@ -335,11 +367,18 @@ class PulsoSensiViewModel(
         private val telemetryReader: DeviceTelemetryReader,
         private val repository: ProfilePreferencesRepository,
         private val engine: SensitivityEngine,
-        private val shizukuManager: ShizukuManager
+        private val shizukuManager: ShizukuManager,
+        private val boosterScriptManager: BoosterScriptManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return PulsoSensiViewModel(telemetryReader, repository, engine, shizukuManager) as T
+            return PulsoSensiViewModel(
+                telemetryReader = telemetryReader,
+                repository = repository,
+                engine = engine,
+                shizukuManager = shizukuManager,
+                boosterScriptManager = boosterScriptManager
+            ) as T
         }
     }
 }

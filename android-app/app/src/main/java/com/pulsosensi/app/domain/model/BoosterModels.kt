@@ -1,0 +1,145 @@
+package com.pulsosensi.app.domain.model
+
+/**
+ * Catálogo inmutable de scripts `.sh` empaquetados dentro de `assets/booster/`
+ * que se ejecutan exclusivamente mediante Shizuku UserService.
+ */
+enum class BoosterScriptId(
+    val fileName: String,
+    val displayName: String,
+    val description: String,
+    val isRestoreScript: Boolean = false
+) {
+    DIAGNOSTICO_RAM_CPU(
+        fileName = "diagnostico_ram_cpu.sh",
+        displayName = "Diagnóstico RAM / CPU",
+        description = "Lee memoria disponible, temperatura y procesos pesados."
+    ),
+    CERRAR_APPS_FONDO(
+        fileName = "cerrar_apps_fondo.sh",
+        displayName = "Cerrar apps en segundo plano",
+        description = "Detiene apps de usuario para liberar RAM protegiendo teclado, launcher, Shizuku y Free Fire."
+    ),
+    COMPILAR_JUEGO(
+        fileName = "compilar_juego.sh",
+        displayName = "Compilar Free Fire (ART)",
+        description = "Precompila el juego con speed-profile para reducir tirones de CPU."
+    ),
+    MODO_JUEGO_RENDIMIENTO(
+        fileName = "modo_juego_rendimiento.sh",
+        displayName = "Modo juego rendimiento",
+        description = "Activa GameManager performance y downscale en Android 12+."
+    ),
+    RESTAURAR_MODO_JUEGO(
+        fileName = "restaurar_modo_juego.sh",
+        displayName = "Restaurar modo juego",
+        description = "Devuelve GameManager al estado normal al salir o reiniciar.",
+        isRestoreScript = true
+    );
+
+    val assetPath: String
+        get() = "booster/$fileName"
+}
+
+/** Opciones seguras de escalado interno de resolución (Android 12+ `cmd game`). */
+enum class BoosterDownscaleOption(val value: String, val label: String) {
+    RES_75("0.75", "75% (Máx. fluidez)"),
+    RES_80("0.80", "80% (Equilibrado bajo)"),
+    RES_85("0.85", "85% (Recomendado)"),
+    RES_90("0.90", "90% (Calidad alta)"),
+    RES_100("1.0", "100% (Nativo)")
+}
+
+/** Resultado real devuelto por `BoosterUserService.executeScript`. */
+data class BoosterScriptResult(
+    val scriptId: BoosterScriptId,
+    val exitCode: Int,
+    val output: String
+) {
+    val succeeded: Boolean
+        get() = exitCode == 0
+}
+
+/** Estado observable de la sesión temporal de Game Booster para Free Fire. */
+data class BoosterSessionState(
+    val isActive: Boolean = false,
+    val isRunning: Boolean = false,
+    val pendingRestoreAfterReboot: Boolean = false,
+    val activePackage: String? = null,
+    val selectedDownscale: BoosterDownscaleOption = BoosterDownscaleOption.RES_85,
+    val lastResults: List<BoosterScriptResult> = emptyList(),
+    val statusMessage: String = "Listo. Los scripts se activan al pulsar «Abrir Free Fire» y se restauran al salir."
+)
+
+/**
+ * Reglas puras y parseadores del Game Booster (sin dependencias Android,
+ * verificables con pruebas unitarias JUnit 4).
+ */
+object BoosterPolicy {
+    const val FREE_FIRE_PACKAGE = "com.dts.freefireth"
+    const val FREE_FIRE_MAX_PACKAGE = "com.dts.freefiremax"
+
+    val ALLOWED_PACKAGES = setOf(FREE_FIRE_PACKAGE, FREE_FIRE_MAX_PACKAGE)
+    val ALLOWED_DOWNSCALES = setOf("0.75", "0.80", "0.85", "0.90", "1.0")
+
+    val ACTIVATION_SEQUENCE = listOf(
+        BoosterScriptId.DIAGNOSTICO_RAM_CPU,
+        BoosterScriptId.CERRAR_APPS_FONDO,
+        BoosterScriptId.COMPILAR_JUEGO,
+        BoosterScriptId.MODO_JUEGO_RENDIMIENTO
+    )
+
+    private val RESUMED_ACTIVITY_REGEX = Regex(
+        """(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\n]*?([a-zA-Z0-9._]+)/"""
+    )
+
+    fun isAllowedPackage(pkg: String?): Boolean = !pkg.isNullOrBlank() && pkg in ALLOWED_PACKAGES
+
+    fun sanitizeDownscale(raw: String?): String = if (raw in ALLOWED_DOWNSCALES) raw!! else "0.85"
+
+    /** Convierte la respuesta `"exitCode|salida"` del UserService a [BoosterScriptResult]. */
+    fun parseServiceResult(scriptId: BoosterScriptId, raw: String?): BoosterScriptResult {
+        if (raw.isNullOrBlank()) {
+            return BoosterScriptResult(scriptId, exitCode = -1, output = "Sin respuesta de Shizuku UserService.")
+        }
+        val sep = raw.indexOf('|')
+        if (sep <= 0) {
+            return BoosterScriptResult(scriptId, exitCode = -1, output = raw.trim())
+        }
+        val exitCode = raw.substring(0, sep).toIntOrNull() ?: -1
+        val output = raw.substring(sep + 1).trim()
+        return BoosterScriptResult(scriptId, exitCode = exitCode, output = output)
+    }
+
+    /** Extrae el nombre de paquete en primer plano desde la salida de `dumpsys activity activities`. */
+    fun extractForegroundPackage(dumpsysOutput: String): String? {
+        var found: String? = null
+        dumpsysOutput.lineSequence().forEach { line ->
+            if (line.contains("topResumedActivity") ||
+                line.contains("mResumedActivity") ||
+                line.contains("ResumedActivity")
+            ) {
+                val pkg = RESUMED_ACTIVITY_REGEX.find(line)?.groupValues?.getOrNull(1)
+                if (!pkg.isNullOrBlank()) {
+                    found = pkg
+                    if (line.contains("topResumedActivity")) {
+                        return pkg
+                    }
+                }
+            }
+        }
+        return found
+    }
+
+    /** Decide si el usuario realmente salió de Free Fire (descartando null/vacío o la propia app en transición). */
+    fun shouldDeactivateForForeground(
+        activePackage: String,
+        foregroundPackage: String?,
+        missedChecks: Int,
+        requiredMissedChecks: Int = 2
+    ): Boolean {
+        if (foregroundPackage.isNullOrBlank()) return false
+        if (foregroundPackage == activePackage) return false
+        return missedChecks >= requiredMissedChecks
+    }
+}

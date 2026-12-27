@@ -16,6 +16,7 @@ import com.pulsosensi.app.ui.theme.PulsoSensiTheme
  */
 class MainActivity : ComponentActivity() {
     private lateinit var shizukuManager: com.pulsosensi.app.data.shizuku.ShizukuManager
+    private lateinit var boosterScriptManager: com.pulsosensi.app.data.shizuku.BoosterScriptManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,6 +24,7 @@ class MainActivity : ComponentActivity() {
 
         val app = application as PulsoSensiApp
         shizukuManager = app.shizukuManager
+        boosterScriptManager = app.boosterScriptManager
         shizukuManager.start()
 
         setContent {
@@ -31,7 +33,8 @@ class MainActivity : ComponentActivity() {
                     telemetryReader = app.telemetryReader,
                     repository = app.repository,
                     engine = app.sensitivityEngine,
-                    shizukuManager = app.shizukuManager
+                    shizukuManager = app.shizukuManager,
+                    boosterScriptManager = app.boosterScriptManager
                 )
             )
             PulsoSensiTheme {
@@ -51,6 +54,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (::boosterScriptManager.isInitialized) {
+            boosterScriptManager.releaseIfIdle()
+        }
         if (::shizukuManager.isInitialized) {
             shizukuManager.release()
         }

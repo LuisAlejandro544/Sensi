@@ -31,7 +31,15 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │       │       └── IPackageManager.java
 │       └── src/
 │           ├── main/
-│           │   ├── AndroidManifest.xml # Permisos mínimos, orientación y configuración de MainActivity
+│           │   ├── AndroidManifest.xml # ShizukuProvider, monitor FGS, receiver boot/shutdown y queries Free Fire
+│           │   ├── aidl/com/pulsosensi/app/data/shizuku/
+│           │   │   └── IBoosterUserService.aidl # Interfaz AIDL para Shizuku UserService (destroy = 16777114)
+│           │   ├── assets/booster/     # Scripts .sh empaquetados (solo Shizuku UID 2000/0)
+│           │   │   ├── diagnostico_ram_cpu.sh
+│           │   │   ├── cerrar_apps_fondo.sh
+│           │   │   ├── compilar_juego.sh
+│           │   │   ├── modo_juego_rendimiento.sh
+│           │   │   └── restaurar_modo_juego.sh
 │           │   ├── java/com/pulsosensi/app/
 │           │   │   ├── PulsoSensiApp.kt          # Application: inicialización de contenedor/preferencias
 │           │   │   ├── MainActivity.kt           # Entry point Compose con edge-to-edge
@@ -41,6 +49,11 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │   │   ├── storage/
 │           │   │   │   │   └── ProfilePreferencesRepository.kt # Persistencia local DataStore + JSON
 │           │   │   │   ├── shizuku/
+│           │   │   │   │   ├── BoosterLifecycleReceiver.kt # Restauración / marca pendiente en apagado y reinicio
+│           │   │   │   │   ├── BoosterScriptManager.kt # Lee assets .sh, enlaza UserService, abre Free Fire y restaura
+│           │   │   │   │   ├── BoosterSessionStore.kt # Persistencia síncrona de sesión activa y restauración pendiente
+│           │   │   │   │   ├── BoosterUserService.java # Proceso privilegiado Shizuku que ejecuta .sh y consulta primer plano
+│           │   │   │   │   ├── GameBoosterMonitorService.kt # FGS temporal que detecta salida de Free Fire y restaura
 │           │   │   │   │   ├── ShizukuManager.kt # Ciclo de vida del binder, Android 11+, permisos, Sui y Free Fire
 │           │   │   │   │   └── ShizukuPackageManager.java # IPackageManager + ShizukuBinderWrapper + grantRuntimePermission exacto
 │           │   │   │   └── video/
@@ -50,6 +63,7 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │   │   ├── engine/
 │           │   │   │   │   └── SensitivityEngine.kt # Motor matemático de sensibilidad (0–200 y botón %)
 │           │   │   │   └── model/
+│           │   │   │       ├── BoosterModels.kt  # Catálogo .sh, downscale y reglas puras BoosterPolicy
 │           │   │   │       ├── DeviceProfile.kt  # Modelo físico del dispositivo y métricas derivadas
 │           │   │   │       ├── GameFpsMode.kt    # Enum de FPS (Normal/60/90/120) y VideoAnalysisResult
 │           │   │   │       ├── SensitivityModels.kt # Modelos de perfil, calibración y resultados
@@ -83,6 +97,7 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │       └── values/                   # colors.xml, strings.xml y themes.xml
 │           └── test/
 │               └── java/com/pulsosensi/app/domain/
+│                   ├── BoosterPolicyTest.kt # Pruebas unitarias JUnit 4 de reglas puras del Game Booster
 │                   ├── SensitivityEngineTest.kt  # Pruebas unitarias JUnit 4 del motor de sensibilidad
 │                   └── ShizukuStateResolverTest.kt # Pruebas unitarias JUnit 4 del estado Shizuku/Sui
 ├── src/                                          # Vista web mínima ("Hello World") para entorno web
