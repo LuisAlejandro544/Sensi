@@ -10,7 +10,11 @@ plugins {
 
 android {
     namespace = "com.pulsosensi.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.pulsosensi.app"
@@ -18,7 +22,7 @@ android {
         // sin perder acceso a Display.Mode, DisplayMetrics, smallestScreenWidthDp, SensorManager
         // ni ViewConfiguration. Las APIs de Android 11+ (WindowMetrics) se protegen con checks SDK.
         minSdk = 24
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
 
