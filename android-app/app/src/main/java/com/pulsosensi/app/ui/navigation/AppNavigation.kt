@@ -45,6 +45,7 @@ import com.pulsosensi.app.ui.screens.ProfilesScreen
 import com.pulsosensi.app.ui.screens.QuestionnaireScreen
 import com.pulsosensi.app.ui.screens.ResultScreen
 import com.pulsosensi.app.ui.screens.SettingsScreen
+import com.pulsosensi.app.ui.screens.VideoAnalysisScreen
 import kotlinx.coroutines.launch
 import com.pulsosensi.app.ui.state.PulsoSensiViewModel
 import com.pulsosensi.app.ui.theme.ObsidianBg
@@ -60,6 +61,7 @@ sealed class AppRoute(val route: String, val title: String) {
     data object Results : AppRoute("results", "Resultado")
     data object Device : AppRoute("device", "Dispositivo")
     data object Profiles : AppRoute("profiles", "Perfiles")
+    data object VideoAnalysis : AppRoute("video_analysis", "Analizar video")
     data object Settings : AppRoute("settings", "Ajustes")
 }
 
@@ -127,13 +129,16 @@ fun AppNavigation(viewModel: PulsoSensiViewModel) {
         }
     }
 
-    val isSecondaryScreen = currentRoute == AppRoute.Results.route || currentRoute == AppRoute.Settings.route
+    val isSecondaryScreen = currentRoute == AppRoute.Results.route ||
+        currentRoute == AppRoute.VideoAnalysis.route ||
+        currentRoute == AppRoute.Settings.route
     val topBarTitle = when (currentRoute) {
         AppRoute.Home.route -> AppRoute.Home.title
         AppRoute.Questionnaire.route -> AppRoute.Questionnaire.title
         AppRoute.Results.route -> AppRoute.Results.title
         AppRoute.Device.route -> "Auditoría de equipo"
         AppRoute.Profiles.route -> AppRoute.Profiles.title
+        AppRoute.VideoAnalysis.route -> AppRoute.VideoAnalysis.title
         AppRoute.Settings.route -> AppRoute.Settings.title
         else -> AppRoute.Home.title
     }
@@ -212,6 +217,9 @@ fun AppNavigation(viewModel: PulsoSensiViewModel) {
                     onOpenCalibration = {
                         if (uiState.deviceProfile != null) showHomeCalibrationDialog = true
                     },
+                    onOpenVideoAnalysis = {
+                        navController.navigate(AppRoute.VideoAnalysis.route)
+                    },
                     onRefreshHardware = { viewModel.refreshHardware() },
                     onOpenProfileResult = { profile ->
                         viewModel.openSavedProfile(profile)
@@ -275,6 +283,17 @@ fun AppNavigation(viewModel: PulsoSensiViewModel) {
                     onStartNewWizard = {
                         viewModel.startNewWizard()
                         navigateToTab(AppRoute.Questionnaire.route)
+                    },
+                    onNotify = { message -> showQuickMessage(message) }
+                )
+            }
+
+            composable(AppRoute.VideoAnalysis.route) {
+                VideoAnalysisScreen(
+                    device = uiState.deviceProfile,
+                    onApplyCalibration = { sample ->
+                        viewModel.saveTouchCalibration(sample)
+                        navController.popBackStack()
                     },
                     onNotify = { message -> showQuickMessage(message) }
                 )

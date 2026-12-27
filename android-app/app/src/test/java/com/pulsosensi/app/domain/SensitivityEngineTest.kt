@@ -106,6 +106,8 @@ class SensitivityEngineTest {
         assertTrue(result.unifiedValues.sniperScope in 85..125)
         assertTrue(result.unifiedValues.freeLook in 55..100)
         assertTrue(result.fireButtonPercent in 40..52)
+        assertTrue(result.weaponResults.all { it.fireButtonPercent in 40..52 })
+        assertTrue(result.weaponResults.all { it.fireButtonPercent in 40..52 })
     }
 
     @Test

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.GpsFixed
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,6 +71,7 @@ fun HomeScreen(
     onOpenDeviceAudit: () -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenCalibration: () -> Unit,
+    onOpenVideoAnalysis: () -> Unit,
     onRefreshHardware: () -> Unit,
     onOpenProfileResult: (SensitivityProfile) -> Unit
 ) {
@@ -266,6 +268,17 @@ fun HomeScreen(
                 icon = Icons.Rounded.Bookmark,
                 accent = SignalOrange,
                 onClick = onOpenProfiles,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            QuickActionTile(
+                title = "Analizar video (Rust)",
+                subtitle = "Mide tu tirón real grabando con «Mostrar toques» y elige tus FPS",
+                icon = Icons.Rounded.Videocam,
+                accent = SignalCyan,
+                onClick = onOpenVideoAnalysis,
                 modifier = Modifier.fillMaxWidth()
             )
         }

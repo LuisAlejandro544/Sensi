@@ -67,6 +67,12 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            jniLibs.srcDirs("src/main/jniLibs")
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }

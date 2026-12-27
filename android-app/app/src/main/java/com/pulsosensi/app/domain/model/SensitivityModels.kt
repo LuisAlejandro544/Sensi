@@ -137,7 +137,8 @@ data class SensitivityValues(
 data class WeaponSensitivityResult(
     val weapon: WeaponClass,
     val values: SensitivityValues,
-    val fireButtonDp: Int
+    val fireButtonDp: Int,
+    val fireButtonPercent: Int = 44
 )
 
 /** Explicación auditable de cada factor real que intervino en el cálculo. */

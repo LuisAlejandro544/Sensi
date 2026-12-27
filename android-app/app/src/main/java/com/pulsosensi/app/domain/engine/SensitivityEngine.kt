@@ -178,13 +178,11 @@ class SensitivityEngine {
             request = request,
             extraOffset = avgButtonOffset
         )
-        // Escala visual recomendada del botón de disparo dentro del juego (rango competitivo 40% - 52%).
-        val fireButtonPercent = ((baseFireButtonDp - 38f) / (72f - 38f) * 12f + 40f)
-            .roundToInt()
-            .coerceIn(40, 52)
+        val fireButtonPercent = computeFireButtonPercent(baseFireButtonDp)
 
         // Sub-perfiles individuales por cada arma elegida.
         val weaponResults = weapons.map { weapon ->
+            val weaponButtonDp = computeFireButtonDp(device, request, weapon.fireButtonScaleOffset)
             WeaponSensitivityResult(
                 weapon = weapon,
                 values = buildSensitivityValues(
@@ -197,7 +195,8 @@ class SensitivityEngine {
                     sniperMul = weapon.sniperMultiplier,
                     freeLookMul = weapon.freeLookMultiplier
                 ),
-                fireButtonDp = computeFireButtonDp(device, request, weapon.fireButtonScaleOffset)
+                fireButtonDp = weaponButtonDp,
+                fireButtonPercent = computeFireButtonPercent(weaponButtonDp)
             )
         }
 
@@ -394,5 +393,15 @@ class SensitivityEngine {
         return (baseDp * request.gripStyle.fireButtonFactor * preferenceFactor * (1f + extraOffset))
             .roundToInt()
             .coerceIn(38, 72)
+    }
+
+    /**
+     * Convierte la referencia física interna a porcentaje real del editor de botones
+     * dentro del juego (rango competitivo habitual: 40% - 52%).
+     */
+    private fun computeFireButtonPercent(buttonDp: Int): Int {
+        return ((buttonDp - 38f) / (72f - 38f) * 12f + 40f)
+            .roundToInt()
+            .coerceIn(40, 52)
     }
 }

@@ -271,7 +271,7 @@ fun CompareProfilesDialog(
                 CompareRow("Mira x4", "${first.unifiedValues.scope4x}", "${second.unifiedValues.scope4x}")
                 CompareRow("Francotirador", "${first.unifiedValues.sniperScope}", "${second.unifiedValues.sniperScope}")
                 CompareRow("Cámara libre", "${first.unifiedValues.freeLook}", "${second.unifiedValues.freeLook}")
-                CompareRow("Botón disparo", "${first.fireButtonDp} dp", "${second.fireButtonDp} dp")
+                CompareRow("Botón disparo", "${first.fireButtonPercent}%", "${second.fireButtonPercent}%")
             }
         },
         confirmButton = {

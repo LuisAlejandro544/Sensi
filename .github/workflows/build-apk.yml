@@ -28,7 +28,7 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Configurar Android SDK (sin paquete obsoleto 'tools')
+      - name: Configurar Android SDK y NDK (sin paquete obsoleto 'tools')
         run: |
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
@@ -40,6 +40,37 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses > /dev/null || true
           "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;36.0.0" "platforms;android-37.1"
+
+          NDK_PATH=""
+          if [ -d "$SDK_ROOT/ndk" ] && [ -n "$(ls -A "$SDK_ROOT/ndk" 2>/dev/null)" ]; then
+            NDK_PATH="$SDK_ROOT/ndk/$(ls -1 "$SDK_ROOT/ndk" | sort -V | tail -n 1)"
+          else
+            "$SDKMANAGER" --sdk_root="$SDK_ROOT" "ndk;28.2.13676358"
+            NDK_PATH="$SDK_ROOT/ndk/28.2.13676358"
+          fi
+          echo "Usando Android NDK en: $NDK_PATH"
+          echo "ANDROID_NDK_HOME=$NDK_PATH" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$NDK_PATH" >> "$GITHUB_ENV"
+
+      - name: Configurar Rust 1.101.0 (targets 32 y 64 bits para Android)
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.101.0"
+          components: rustfmt, clippy
+          targets: armv7-linux-androideabi, aarch64-linux-android, x86_64-linux-android
+
+      - name: Instalar cargo-ndk 4.1.2
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk@4.1.2
+
+      - name: Verificar, probar y compilar librería nativa Rust (.so 32/64 bits)
+        working-directory: android-app/rust-analyzer
+        run: |
+          cargo check
+          cargo test
+          cargo ndk -t armeabi-v7a -t arm64-v8a -t x86_64 -o ../app/src/main/jniLibs build --release
+          cargo clean
 
       - name: Configurar Gradle 9.9.4
         uses: gradle/actions/setup-gradle@v4
@@ -56,7 +87,7 @@ jobs:
       - name: Ejecutar pruebas unitarias del motor de sensibilidad
         run: ./gradlew testDebugUnitTest --stacktrace
 
-      - name: Compilar APK Debug universal (32 y 64 bits)
+      - name: Compilar APK Debug universal (32 y 64 bits con motor Rust)
         run: ./gradlew assembleDebug --stacktrace
 
       - name: Subir APK Debug listo para instalar
@@ -64,3 +95,4 @@ jobs:
         with:
           name: PulsoSensi-Debug-APK
           path: android-app/app/build/outputs/apk/debug/*.apk
+

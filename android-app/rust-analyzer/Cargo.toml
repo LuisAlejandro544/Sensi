@@ -1,0 +1,24 @@
+# Librería nativa Rust para análisis real de fotogramas de video con "Mostrar toques".
+# Licencias de dependencias: Apache-2.0 / MIT (permisivas, sin obligación de publicar código).
+
+[package]
+name = "pulso_video_analyzer"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Motor nativo en Rust para rastrear el indicador táctil en videos grabados y calcular velocidad real de levantamiento."
+
+[lib]
+name = "pulso_video_analyzer"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true

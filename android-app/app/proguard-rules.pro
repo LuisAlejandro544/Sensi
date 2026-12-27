@@ -18,3 +18,11 @@
 -keepclasseswithmembers class com.pulsosensi.app.domain.model.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# Conservar puente JNI nativo hacia Rust (libpulso_video_analyzer.so).
+-keep class com.pulsosensi.app.data.video.RustVideoBridge {
+    public static native <methods>;
+    native <methods>;
+    *;
+}
+

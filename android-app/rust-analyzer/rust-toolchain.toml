@@ -1,0 +1,9 @@
+# Versión fija de Rust estable más reciente (diciembre 2026).
+[toolchain]
+channel = "1.101.0"
+components = ["rustfmt", "clippy"]
+targets = [
+    "armv7-linux-androideabi",
+    "aarch64-linux-android",
+    "x86_64-linux-android"
+]

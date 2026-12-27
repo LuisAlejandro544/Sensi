@@ -32,7 +32,7 @@ enum class WeaponClass(
         scope4xMultiplier = 0.91f,
         sniperMultiplier = 0.88f,
         freeLookMultiplier = 1.05f,
-        fireButtonScaleOffset = 0.04f
+        fireButtonScaleOffset = -0.05f
     ),
     SMG(
         displayName = "Subfusiles (SMG)",
@@ -45,7 +45,7 @@ enum class WeaponClass(
         scope4xMultiplier = 0.95f,
         sniperMultiplier = 0.90f,
         freeLookMultiplier = 1.02f,
-        fireButtonScaleOffset = 0.02f
+        fireButtonScaleOffset = -0.02f
     ),
     ASSAULT_RIFLE(
         displayName = "Rifles de Asalto (AR)",
@@ -84,7 +84,7 @@ enum class WeaponClass(
         scope4xMultiplier = 0.95f,
         sniperMultiplier = 1.05f,
         freeLookMultiplier = 0.93f,
-        fireButtonScaleOffset = -0.04f
+        fireButtonScaleOffset = 0.03f
     ),
     PISTOL(
         displayName = "Pistolas",

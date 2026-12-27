@@ -285,7 +285,7 @@ class PulsoSensiViewModel(
         sb.appendLine("Modo: ${profile.request.dpiMode.displayName}")
         sb.appendLine("DPI actual: ${profile.currentDpi} dp | DPI recomendado: ${profile.recommendedDpi} dp")
         sb.appendLine("Velocidad de puntero Android sugerida: ${profile.suggestedPointerSpeed}/7")
-        sb.appendLine("Botón de disparo sugerido: ${profile.fireButtonDp} dp (~${profile.fireButtonPercent}%)")
+        sb.appendLine("Botón de disparo sugerido (en el juego): ${profile.fireButtonPercent}%")
         sb.appendLine()
         sb.appendLine("Ajuste Unificado:")
         sb.appendLine("• General: ${profile.unifiedValues.general}")

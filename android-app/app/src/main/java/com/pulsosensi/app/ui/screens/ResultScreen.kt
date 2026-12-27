@@ -124,7 +124,7 @@ fun ResultScreen(
 
     val activeWeaponResult = profile.weaponResults.firstOrNull { it.weapon == selectedWeaponFilter }
     val activeValues = activeWeaponResult?.values ?: profile.unifiedValues
-    val activeButtonDp = activeWeaponResult?.fireButtonDp ?: profile.fireButtonDp
+    val activeButtonPercent = activeWeaponResult?.fireButtonPercent ?: profile.fireButtonPercent
     val maxScale = profile.request.scale.maxValue
 
     fun copyToClipboard(label: String, text: String) {
@@ -165,8 +165,8 @@ fun ResultScreen(
                             modifier = Modifier.weight(1f)
                         )
                         MetricTile(
-                            label = "Botón disparo",
-                            value = "$activeButtonDp dp",
+                            label = "Botón (juego)",
+                            value = "$activeButtonPercent%",
                             accent = SignalCyan,
                             modifier = Modifier.weight(1f)
                         )

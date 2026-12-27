@@ -1,0 +1,100 @@
+# Estructura del repositorio (`STRUCTURE.md`)
+
+Descripción fiel de la organización actual de archivos y carpetas del proyecto **PulsoSensi**.
+
+```text
+.
+├── .github/
+│   └── workflows/
+│       └── build-apk.yml              # CI de GitHub Actions: Rust 1.101.0 + NDK + Gradle 9.9.4 (solo Debug APK)
+├── android-app/
+│   ├── README.md                      # Notas técnicas específicas del subproyecto Android
+│   ├── build.gradle.kts               # Configuración raíz Gradle con alias de plugins
+│   ├── settings.gradle.kts            # Repositorios y declaración del módulo :app
+│   ├── gradle.properties              # Flags globales de JVM, AndroidX y Compose
+│   ├── gradlew / gradlew.bat          # Scripts wrapper de Gradle
+│   ├── gradle/
+│   │   ├── libs.versions.toml         # Catálogo central de versiones (AGP, Kotlin, Compose, etc.)
+│   │   └── wrapper/
+│   │       └── gradle-wrapper.properties # Fija Gradle 9.9.4
+│   ├── rust-analyzer/                 # Crate nativo Rust 1.101.0 (sin fallback Kotlin)
+│   │   ├── rust-toolchain.toml        # Fija Rust 1.101.0 y los 3 targets Android
+│   │   ├── Cargo.toml                 # Dependencias: jni 0.21.1, serde 1.0, serde_json 1.0
+│   │   └── src/
+│   │       ├── lib.rs                 # Exportaciones JNI para RustVideoBridge
+│   │       └── tracker.rs             # Núcleo puro en Rust: detección de punto blanco, segmentación y tests
+│   └── app/
+│       ├── build.gradle.kts           # Configuración :app (compileSdk 37.1, minSdk 24, ABIs, jniLibs)
+│       ├── proguard-rules.pro         # Reglas keep para kotlinx.serialization y JNI RustVideoBridge
+│       └── src/
+│           ├── main/
+│           │   ├── AndroidManifest.xml # Permisos mínimos, orientación y configuración de MainActivity
+│           │   ├── java/com/pulsosensi/app/
+│           │   │   ├── PulsoSensiApp.kt          # Application: inicialización de contenedor/preferencias
+│           │   │   ├── MainActivity.kt           # Entry point Compose con edge-to-edge
+│           │   │   ├── data/
+│           │   │   │   ├── hardware/
+│           │   │   │   │   └── DeviceTelemetryReader.kt # Lectura real de pantalla, RAM, sensores y ABIs
+│           │   │   │   ├── storage/
+│           │   │   │   │   └── ProfilePreferencesRepository.kt # Persistencia local DataStore + JSON
+│           │   │   │   └── video/
+│           │   │   │       ├── RustVideoBridge.kt # Declaración JNI de libpulso_video_analyzer.so
+│           │   │   │       └── VideoFrameAnalyzer.kt # Extracción de frames y streaming hacia Rust
+│           │   │   ├── domain/
+│           │   │   │   ├── engine/
+│           │   │   │   │   └── SensitivityEngine.kt # Motor matemático de sensibilidad (0–200 y botón %)
+│           │   │   │   └── model/
+│           │   │   │       ├── DeviceProfile.kt  # Modelo físico del dispositivo y métricas derivadas
+│           │   │   │       ├── GameFpsMode.kt    # Enum de FPS (Normal/60/90/120) y VideoAnalysisResult
+│           │   │   │       ├── SensitivityModels.kt # Modelos de perfil, calibración y resultados
+│           │   │   │       └── WeaponClass.kt    # Categorías de arma y offsets de sensibilidad/botón
+│           │   │   └── ui/
+│           │   │       ├── components/
+│           │   │       │   ├── CommonComponents.kt   # Tarjetas, headers, métricas y opciones reutilizables
+│           │   │       │   ├── DialogsAndSheets.kt   # Diálogo de calibración táctil y hojas auxiliares
+│           │   │       │   └── SwipeCalibrationPad.kt # Área interactiva para medir arrastre real en cm/s
+│           │   │       ├── navigation/
+│           │   │       │   └── AppNavigation.kt  # Rutas multipantalla, TopAppBar, NavigationBar y Snackbar
+│           │   │       ├── screens/
+│           │   │       │   ├── HomeScreen.kt         # Resumen de hardware, CTA principal y accesos rápidos
+│           │   │       │   ├── QuestionnaireScreen.kt # Asistente paso a paso para generar sensibilidad
+│           │   │       │   ├── ResultScreen.kt       # Muestra resultados 0–200, botón en % y acciones copiar/guardar
+│           │   │       │   ├── DeviceAuditScreen.kt  # Auditoría completa de hardware y calibración táctil
+│           │   │       │   ├── ProfilesScreen.kt     # Lista, apertura, copia y borrado de perfiles guardados
+│           │   │       │   ├── VideoAnalysisScreen.kt # Selector FPS, video, ROI táctil y salida de Rust
+│           │   │       │   └── SettingsScreen.kt     # Preferencias de app y limpieza de historial
+│           │   │       ├── state/
+│           │   │       │   └── PulsoSensiViewModel.kt # Estado reactivo UI y formateo de texto exportable
+│           │   │       └── theme/
+│           │   │           ├── Color.kt          # Paleta oscura Obsidian / Slate / Signal
+│           │   │           ├── Theme.kt          # Tema Material 3 personalizado
+│           │   │           └── Type.kt           # Tipografía de la app
+│           │   └── res/
+│           │       ├── drawable/                 # Vectores base del ícono adaptativo
+│           │       ├── mipmap-anydpi-v26/        # Ícono adaptativo normal y redondo
+│           │       └── values/                   # colors.xml, strings.xml y themes.xml
+│           └── test/
+│               └── java/com/pulsosensi/app/domain/
+│                   └── SensitivityEngineTest.kt  # Pruebas unitarias JUnit 4 del motor de sensibilidad
+├── src/                                          # Vista web mínima ("Hello World") para entorno web
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── index.html                                    # HTML raíz de la vista web mínima
+├── metadata.json                                 # Metadatos del entorno web
+├── package.json                                  # Dependencias y scripts de la vista web mínima
+├── tsconfig.json                                 # Configuración TypeScript web
+├── vite.config.ts                                # Configuración Vite web
+├── README.md                                     # Presentación y guía de compilación/uso
+├── ROADMAP.md                                    # Hitos completados y evolución futura
+├── STRUCTURE.md                                  # Este archivo
+├── AI_CONTEXT.md                                 # Contexto técnico compacto para IAs
+├── AGENTS.md                                     # Reglas obligatorias de desarrollo y CI
+└── README_AI.md                                  # Guía rápida de relevo para asistentes de IA
+```
+
+## Notas clave de arquitectura
+
+- **Separación estricta**: la vista web (`src/`) no implementa lógica Android; todo el producto real vive en `android-app/`.
+- **Binarios nativos generados en CI**: `android-app/app/src/main/jniLibs/<abi>/libpulso_video_analyzer.so` se genera durante el workflow con `cargo-ndk` para `armeabi-v7a`, `arm64-v8a` y `x86_64`, y Gradle lo empaqueta gracias a `sourceSets.main.jniLibs.srcDirs("src/main/jniLibs")`.
+- **Sin fallback en Kotlin**: `RustVideoBridge` carga la librería nativa directamente; el análisis de fotogramas y estadísticas residen únicamente en `android-app/rust-analyzer/src/`.
