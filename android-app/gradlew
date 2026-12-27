@@ -1,0 +1,32 @@
+#!/bin/sh
+#
+# Gradle Wrapper para sistemas Unix/Linux/macOS.
+# Descarga o utiliza el JAR del wrapper en gradle/wrapper/gradle-wrapper.jar
+# y ejecuta Gradle 9.9.4 con los argumentos indicados.
+# En GitHub Actions, si gradle-wrapper.jar no está presente todavía, el flujo
+# .github/workflows/build-apk.yml lo genera automáticamente con gradle wrapper.
+#
+
+APP_HOME=$(cd "${0%/*}" && pwd -P) || exit 1
+CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
+
+if [ -n "$JAVA_HOME" ]; then
+    JAVACMD=$JAVA_HOME/bin/java
+else
+    JAVACMD=java
+fi
+
+if ! command -v "$JAVACMD" >/dev/null 2>&1; then
+    echo "ERROR: JAVA_HOME no está configurado y 'java' no está en el PATH." >&2
+    echo "Instala JDK 17 o superior para ejecutar Gradle 9.9.4." >&2
+    exit 1
+fi
+
+if [ ! -f "$CLASSPATH" ]; then
+    echo "ERROR: No se encontró $CLASSPATH." >&2
+    echo "Ejecuta 'gradle wrapper --gradle-version 9.9.4' una vez o compila usando .github/workflows/build-apk.yml." >&2
+    exit 1
+fi
+
+DEFAULT_JVM_OPTS='"-Xmx64m" "-Xms64m"'
+exec "$JAVACMD" $DEFAULT_JVM_OPTS -classpath "$CLASSPATH" org.gradle.wrapper.GradleWrapperMain "$@"

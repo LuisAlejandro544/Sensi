@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores base para tema nativo y fondo del icono adaptativo. -->
+<resources>
+    <color name="ps_bg_dark">#0D1117</color>
+    <color name="ps_accent_orange">#FF6B35</color>
+    <color name="ps_accent_cyan">#22D3EE</color>
+</resources>

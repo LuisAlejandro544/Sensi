@@ -1,0 +1,6 @@
+{
+  "name": "PulsoSensi",
+  "description": "Generador real de sensibilidades móviles en Kotlin con lectura de hardware Android y vista web Hello World.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

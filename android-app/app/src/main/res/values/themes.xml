@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tema de arranque Android antes de renderizar la interfaz de Jetpack Compose. -->
+<resources>
+    <style name="Theme.PulsoSensi" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ps_bg_dark</item>
+        <item name="android:statusBarColor">@color/ps_bg_dark</item>
+        <item name="android:navigationBarColor">@color/ps_bg_dark</item>
+    </style>
+</resources>
