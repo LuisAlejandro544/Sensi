@@ -9,7 +9,7 @@ import com.pulsosensi.app.domain.model.SensitivityRequest
 import com.pulsosensi.app.domain.model.SensitivityScale
 import com.pulsosensi.app.domain.model.TouchCalibrationSample
 import com.pulsosensi.app.domain.model.WeaponClass
-import kotlin.test.Test
+import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
