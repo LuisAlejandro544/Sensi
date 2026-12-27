@@ -394,7 +394,7 @@ fun ShizukuScreen(
                     }
 
                     Text(
-                        text = "Scripts incluidos en assets/booster/ (solo vía Shizuku UserService): diagnostico_ram_cpu.sh, cerrar_apps_fondo.sh, compilar_juego.sh, modo_juego_rendimiento.sh y restaurar_modo_juego.sh.",
+                        text = "Scripts incluidos en assets/booster/ (solo vía Shizuku UserService): diagnostico_ram_cpu.sh, limpiar_cache_sistema.sh, cerrar_apps_fondo.sh (cierra y bloquea reapertura en partida), modo_no_molestar_juego.sh, optimizar_red_juego.sh, compilar_juego.sh, modo_juego_rendimiento.sh y restaurar_modo_juego.sh.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )

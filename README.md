@@ -19,10 +19,13 @@ En la raíz del repositorio se mantiene además una vista web mínima (`Hello Wo
   - Integración oficial de `ShizukuProvider`, `UserService` AIDL (`BoosterUserService`) y `ShizukuPackageManager.java` (`IPackageManager` + `ShizukuBinderWrapper` + `grantRuntimePermission`, stub `compileOnly` que no entra al APK).
   - Scripts `.sh` empaquetados de forma segura en `android-app/app/src/main/assets/booster/` (enviados por `stdin` al `UserService`, nunca copiados a `/sdcard`), con validación estricta de `UID` (`2000` ADB o `0` Root) y lista blanca de paquetes (`com.dts.freefireth`, `com.dts.freefiremax`):
     - `diagnostico_ram_cpu.sh` (RAM, swap, estado térmico y procesos pesados).
-    - `cerrar_apps_fondo.sh` (libera RAM cerrando apps de usuario y protegiendo teclado, launcher, Shizuku, PulsoSensi y Free Fire).
+    - `limpiar_cache_sistema.sh` (`pm trim-caches` para liberar caché temporal sin borrar datos).
+    - `cerrar_apps_fondo.sh` (libera RAM cerrando apps de usuario y **bloquea su reapertura** en partida con `RUN_ANY_IN_BACKGROUND ignore`, standby bucket `restricted`/`rare` y `am set-inactive`, protegiendo teclado, launcher, SMS/marcador, Shizuku, PulsoSensi y Free Fire).
+    - `modo_no_molestar_juego.sh` (activa No Molestar en modo solo alarmas y guarda el `zen_mode` previo).
+    - `optimizar_red_juego.sh` (restringe datos en segundo plano y pausa `auto_sync`, protegiendo Free Fire, Shizuku y PulsoSensi en lista blanca).
     - `compilar_juego.sh` (`cmd package compile -m speed-profile -f`).
     - `modo_juego_rendimiento.sh` (`cmd game` + `downscale` en Android 12+).
-    - `restaurar_modo_juego.sh` (`cmd game reset` / `standard` al salir, apagar o reiniciar el teléfono).
+    - `restaurar_modo_juego.sh` (desbloquea apps, restaura No Molestar, red y `cmd game reset` / `standard` al salir, apagar o reiniciar el teléfono).
   - Se activan únicamente al pulsar **«Abrir Free Fire»** y se desactivan/restauran automáticamente al salir del juego (`GameBoosterMonitorService`), en apagado (`ACTION_SHUTDOWN`) o tras reinicio (`ACTION_BOOT_COMPLETED`, ejecutando la restauración en cuanto Shizuku vuelve a conectarse).
 - **Persistencia local**: perfiles guardados con DataStore Preferences y `kotlinx.serialization`.
 - **Distribución**: orientado a publicación de APK en tiendas de terceros (como Uptodown) y compilación directa desde GitHub Actions sin necesidad de PC.

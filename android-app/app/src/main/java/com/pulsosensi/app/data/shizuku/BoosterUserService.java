@@ -30,7 +30,7 @@ public class BoosterUserService extends IBoosterUserService.Stub {
 
     private static final String TAG = "BoosterUserService";
     private static final int MAX_OUTPUT_CHARS = 12_000;
-    private static final long SCRIPT_TIMEOUT_SECONDS = 45L;
+    private static final long SCRIPT_TIMEOUT_SECONDS = 90L;
     private static final Pattern RESUMED_PKG_PATTERN = Pattern.compile(
         "(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\\n]*?([a-zA-Z0-9._]+)/"
     );

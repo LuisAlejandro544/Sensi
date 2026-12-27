@@ -15,10 +15,25 @@ enum class BoosterScriptId(
         displayName = "Diagnóstico RAM / CPU",
         description = "Lee memoria disponible, temperatura y procesos pesados."
     ),
+    LIMPIAR_CACHE_SISTEMA(
+        fileName = "limpiar_cache_sistema.sh",
+        displayName = "Limpiar caché del sistema",
+        description = "Recorta caché temporal regenerable con pm trim-caches sin borrar datos."
+    ),
     CERRAR_APPS_FONDO(
         fileName = "cerrar_apps_fondo.sh",
-        displayName = "Cerrar apps en segundo plano",
-        description = "Detiene apps de usuario para liberar RAM protegiendo teclado, launcher, Shizuku y Free Fire."
+        displayName = "Cerrar y bloquear apps en fondo",
+        description = "Cierra apps de usuario e impide que se reabran durante la partida protegiendo teclado, launcher, SMS/marcador, Shizuku y Free Fire."
+    ),
+    MODO_NO_MOLESTAR_JUEGO(
+        fileName = "modo_no_molestar_juego.sh",
+        displayName = "No Molestar temporal",
+        description = "Silencia notificaciones emergentes (conservando alarmas) para evitar tirones."
+    ),
+    OPTIMIZAR_RED_JUEGO(
+        fileName = "optimizar_red_juego.sh",
+        displayName = "Optimizar red en partida",
+        description = "Restringe datos en segundo plano y pausa auto_sync protegiendo Free Fire, Shizuku y PulsoSensi."
     ),
     COMPILAR_JUEGO(
         fileName = "compilar_juego.sh",
@@ -32,8 +47,8 @@ enum class BoosterScriptId(
     ),
     RESTAURAR_MODO_JUEGO(
         fileName = "restaurar_modo_juego.sh",
-        displayName = "Restaurar modo juego",
-        description = "Devuelve GameManager al estado normal al salir o reiniciar.",
+        displayName = "Restaurar sistema",
+        description = "Desbloquea apps y restaura No Molestar, red y GameManager al salir, apagar o reiniciar.",
         isRestoreScript = true
     );
 
@@ -84,7 +99,10 @@ object BoosterPolicy {
 
     val ACTIVATION_SEQUENCE = listOf(
         BoosterScriptId.DIAGNOSTICO_RAM_CPU,
+        BoosterScriptId.LIMPIAR_CACHE_SISTEMA,
         BoosterScriptId.CERRAR_APPS_FONDO,
+        BoosterScriptId.MODO_NO_MOLESTAR_JUEGO,
+        BoosterScriptId.OPTIMIZAR_RED_JUEGO,
         BoosterScriptId.COMPILAR_JUEGO,
         BoosterScriptId.MODO_JUEGO_RENDIMIENTO
     )

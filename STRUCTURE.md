@@ -36,10 +36,13 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │   └── IBoosterUserService.aidl # Interfaz AIDL para Shizuku UserService (destroy = 16777114)
 │           │   ├── assets/booster/     # Scripts .sh empaquetados (solo Shizuku UID 2000/0)
 │           │   │   ├── diagnostico_ram_cpu.sh
-│           │   │   ├── cerrar_apps_fondo.sh
+│           │   │   ├── limpiar_cache_sistema.sh
+│           │   │   ├── cerrar_apps_fondo.sh     # Cierra y bloquea reapertura temporal
+│           │   │   ├── modo_no_molestar_juego.sh
+│           │   │   ├── optimizar_red_juego.sh
 │           │   │   ├── compilar_juego.sh
 │           │   │   ├── modo_juego_rendimiento.sh
-│           │   │   └── restaurar_modo_juego.sh
+│           │   │   └── restaurar_modo_juego.sh  # Revierte apps, DND, red y GameManager
 │           │   ├── java/com/pulsosensi/app/
 │           │   │   ├── PulsoSensiApp.kt          # Application: inicialización de contenedor/preferencias
 │           │   │   ├── MainActivity.kt           # Entry point Compose con edge-to-edge
