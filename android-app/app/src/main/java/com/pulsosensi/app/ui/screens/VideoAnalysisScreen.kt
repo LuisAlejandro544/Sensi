@@ -381,7 +381,9 @@ fun VideoAnalysisScreen(
                                             averageSpeedCmPerSec = res.median_speed_cm_per_sec,
                                             averageDistanceCm = res.median_distance_cm,
                                             sampleCount = res.flick_count,
-                                            measuredAtMillis = System.currentTimeMillis()
+                                            measuredAtMillis = System.currentTimeMillis(),
+                                            averageLiftAngleDeg = res.median_lift_angle_deg,
+                                            averageCurvatureRatio = res.median_curvature_ratio
                                         )
                                     )
                                 },

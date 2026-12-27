@@ -13,19 +13,22 @@ En la raíz del repositorio se mantiene además una vista web mínima (`Hello Wo
   - Selección obligatoria del modo de FPS jugado antes de analizar: **Normal (`~30 FPS`)**, **Alto estándar (`~60 FPS`)**, **Alto fluido (`~90 FPS`)** o **Alto máximo (`~120 FPS`)**.
   - Selector seguro de video (`PickVisualMedia`) sin permisos amplios de almacenamiento.
   - Marcación táctil de la zona de interés (ROI) sobre un fotograma real del video.
-  - Detección del punto blanco táctil, segmentación de tirones verticales y cálculo de mediana (`cm/s`, distancia, duración, ángulo, curvatura y estilo) ejecutados exclusivamente en Rust (`libpulso_video_analyzer.so`, sin fallback en Kotlin).
+  - Detección automática de rotación/orientación real del video (`METADATA_KEY_VIDEO_ROTATION` + primer fotograma decodificado) para escalar correctamente videos horizontales y verticales.
+  - Detección del círculo blanco táctil, segmentación de tirones (incluidos arrastres muy inclinados/chuecos desde `12°` y en J) y cálculo de mediana (`cm/s`, distancia, duración, ángulo, curvatura y estilo) ejecutados exclusivamente en Rust (`libpulso_video_analyzer.so`, sin fallback en Kotlin), integrando velocidad, ángulo y curvatura en `SensitivityEngine`.
 - **Arquitecturas compatibles**: soporte universal de 32 bits (`armeabi-v7a`) y 64 bits (`arm64-v8a`, `x86_64`) desde Android 7.0 (`minSdk = 24`) hasta `targetSdk = 37` (`compileSdk = 37.1`).
 - **Game Booster exclusivo para Free Fire (Android 11+ con Shizuku/Sui)**:
-  - Integración oficial de `ShizukuProvider`, `UserService` AIDL (`BoosterUserService`) y `ShizukuPackageManager.java` (`IPackageManager` + `ShizukuBinderWrapper` + `grantRuntimePermission`, stub `compileOnly` que no entra al APK).
+  - Integración oficial de `ShizukuProvider`, `UserService` AIDL (`BoosterUserService`, timeout `120s` general y `240s` para restauración) y `ShizukuPackageManager.java` (`IPackageManager` + `ShizukuBinderWrapper` + `grantRuntimePermission`, stub `compileOnly` que no entra al APK).
   - Scripts `.sh` empaquetados de forma segura en `android-app/app/src/main/assets/booster/` (enviados por `stdin` al `UserService`, nunca copiados a `/sdcard`), con validación estricta de `UID` (`2000` ADB o `0` Root) y lista blanca de paquetes (`com.dts.freefireth`, `com.dts.freefiremax`):
     - `diagnostico_ram_cpu.sh` (RAM, swap, estado térmico y procesos pesados).
     - `limpiar_cache_sistema.sh` (`pm trim-caches` para liberar caché temporal sin borrar datos).
     - `cerrar_apps_fondo.sh` (libera RAM cerrando apps de usuario y **bloquea su reapertura** en partida con `RUN_ANY_IN_BACKGROUND ignore`, standby bucket `restricted`/`rare` y `am set-inactive`, protegiendo teclado, launcher, SMS/marcador, Shizuku, PulsoSensi y Free Fire).
     - `modo_no_molestar_juego.sh` (activa No Molestar en modo solo alarmas y guarda el `zen_mode` previo).
-    - `optimizar_red_juego.sh` (restringe datos en segundo plano y pausa `auto_sync`, protegiendo Free Fire, Shizuku y PulsoSensi en lista blanca).
+    - `optimizar_red_juego.sh` (restringe datos en segundo plano y pausa `auto_sync` usando `dumpsys content` como respaldo si la ROM devuelve `null`, protegiendo Free Fire, Shizuku y PulsoSensi en lista blanca).
+    - `energia_sin_ahorro_juego.sh` (desactiva temporalmente el ahorro de batería / umbral automático del 20% y protege Free Fire de Doze; no ignora protección térmica ni de voltaje).
     - `compilar_juego.sh` (`cmd package compile -m speed-profile -f`).
     - `modo_juego_rendimiento.sh` (`cmd game` + `downscale` en Android 12+).
-    - `restaurar_modo_juego.sh` (desbloquea apps, restaura No Molestar, red y `cmd game reset` / `standard` al salir, apagar o reiniciar el teléfono).
+    - `restaurar_modo_juego.sh` (restaura **primero** No Molestar, red/`auto_sync`, ahorro de batería/Doze y `GameManager`, y al final desbloquea apps guardadas al salir, apagar o reiniciar el teléfono).
+  - Muestra progreso en vivo por cada script `.sh` (reiniciando el indicador al restaurar) y abre un diálogo global con el detalle técnico copiable (`ErrorDetailDialog`) ante cualquier error de Shizuku, script o cierre inesperado.
   - Se activan únicamente al pulsar **«Abrir Free Fire»** y se desactivan/restauran automáticamente al salir del juego (`GameBoosterMonitorService`), en apagado (`ACTION_SHUTDOWN`) o tras reinicio (`ACTION_BOOT_COMPLETED`, ejecutando la restauración en cuanto Shizuku vuelve a conectarse).
 - **Persistencia local**: perfiles guardados con DataStore Preferences y `kotlinx.serialization`.
 - **Distribución**: orientado a publicación de APK en tiendas de terceros (como Uptodown) y compilación directa desde GitHub Actions sin necesidad de PC.

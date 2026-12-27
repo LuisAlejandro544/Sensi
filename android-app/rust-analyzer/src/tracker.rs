@@ -169,7 +169,7 @@ impl AnalyzerSession {
             // En coordenadas de pantalla, levantar mira hacia arriba significa dy < 0.
             let dx_px = (last.x - first.x) * scale_to_device;
             let dy_px = (first.y - last.y) * scale_to_device;
-            if dy_px <= 18.0 {
+            if dy_px <= 12.0 {
                 continue;
             }
 
@@ -181,7 +181,7 @@ impl AnalyzerSession {
             }
             let straight_px = (dx_px * dx_px + dy_px * dy_px).sqrt().max(1.0);
             let distance_cm = (total_path_px / self.effective_ppi) * 2.54;
-            if !(0.4..=12.0).contains(&distance_cm) {
+            if !(0.35..=14.0).contains(&distance_cm) {
                 continue;
             }
 
@@ -189,8 +189,9 @@ impl AnalyzerSession {
             let lift_angle_deg = dy_px.atan2(dx_px.abs().max(0.01)).to_degrees();
             let curvature_ratio = (total_path_px / straight_px).clamp(1.0, 2.5);
 
-            // Descartar deslizamientos puramente horizontales o falsos positivos.
-            if lift_angle_deg < 28.0 {
+            // Descarta deslizamientos casi horizontales (< 12°), pero conserva tirones
+            // muy inclinados ("chuecos") y arrastres en J con tramo lateral pronunciado.
+            if lift_angle_deg < 12.0 {
                 continue;
             }
 
@@ -231,12 +232,14 @@ impl AnalyzerSession {
         let med_angle = median(&flicks.iter().map(|f| f.lift_angle_deg).collect::<Vec<_>>());
         let med_curve = median(&flicks.iter().map(|f| f.curvature_ratio).collect::<Vec<_>>());
 
-        let flick_style = if med_curve >= 1.16 {
+        let flick_style = if med_curve >= 1.15 {
             "Arrastre en J / curvo"
-        } else if med_angle >= 72.0 {
+        } else if med_angle >= 70.0 {
             "Tirón vertical recto"
-        } else {
+        } else if med_angle >= 35.0 {
             "Arrastre diagonal"
+        } else {
+            "Arrastre muy inclinado (chueco)"
         }
         .to_string();
 
@@ -247,12 +250,21 @@ impl AnalyzerSession {
         }
         .to_string();
 
-        let status_message = format!(
-            "Se analizaron {} levantamiento(s) reales a ~{} FPS ({}).",
-            flicks.len(),
-            self.game_fps_target,
-            flick_style
-        );
+        let status_message = if med_angle < 35.0 || med_curve >= 1.15 {
+            format!(
+                "Se analizaron {} levantamiento(s) reales a ~{} FPS ({}). Al aplicar se compensará tu ángulo/curvatura.",
+                flicks.len(),
+                self.game_fps_target,
+                flick_style
+            )
+        } else {
+            format!(
+                "Se analizaron {} levantamiento(s) reales a ~{} FPS ({}).",
+                flicks.len(),
+                self.game_fps_target,
+                flick_style
+            )
+        };
 
         AnalysisSummary {
             processed_frames: self.processed_frames,
@@ -425,5 +437,36 @@ mod tests {
         assert_eq!(summary.flick_count, 1);
         assert!(summary.median_speed_cm_per_sec > 5.0);
         assert!(summary.median_lift_angle_deg > 70.0);
+    }
+
+    #[test]
+    fn accepts_steep_diagonal_flick_instead_of_discarding_it() {
+        let mut session = AnalyzerSession::new(0.8, 0.7, 0.35, 60, 320.0, 1600.0);
+        // Arrastre muy inclinado (~20°): avanza más en X que en Y, pero sí levanta mira.
+        session.push_test_point(180.0, 200.0, 0);
+        session.push_test_point(210.0, 189.0, 40);
+        session.push_test_point(240.0, 178.0, 80);
+        session.push_test_point(270.0, 167.0, 120);
+
+        let summary = session.finalize(360.0);
+        assert_eq!(summary.flick_count, 1);
+        assert!(summary.median_lift_angle_deg >= 12.0 && summary.median_lift_angle_deg < 35.0);
+        assert_eq!(summary.flick_style, "Arrastre muy inclinado (chueco)");
+    }
+
+    #[test]
+    fn detects_j_curve_flick_style() {
+        let mut session = AnalyzerSession::new(0.8, 0.7, 0.35, 60, 320.0, 1600.0);
+        // Trayectoria en J: primero baja/curva lateral y luego sube recto.
+        session.push_test_point(200.0, 210.0, 0);
+        session.push_test_point(235.0, 218.0, 35);
+        session.push_test_point(255.0, 185.0, 70);
+        session.push_test_point(258.0, 145.0, 110);
+        session.push_test_point(256.0, 110.0, 150);
+
+        let summary = session.finalize(360.0);
+        assert_eq!(summary.flick_count, 1);
+        assert!(summary.median_curvature_ratio >= 1.15);
+        assert_eq!(summary.flick_style, "Arrastre en J / curvo");
     }
 }

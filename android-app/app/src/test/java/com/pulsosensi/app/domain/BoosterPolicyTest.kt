@@ -69,13 +69,14 @@ class BoosterPolicyTest {
     }
 
     @Test
-    fun activationSequenceContainsAllSevenScriptsAndExcludesRestore() {
+    fun activationSequenceContainsAllEightScriptsAndExcludesRestore() {
         val sequence = BoosterPolicy.ACTIVATION_SEQUENCE
-        assertEquals(7, sequence.size)
+        assertEquals(8, sequence.size)
         assertTrue(sequence.contains(BoosterScriptId.LIMPIAR_CACHE_SISTEMA))
         assertTrue(sequence.contains(BoosterScriptId.CERRAR_APPS_FONDO))
         assertTrue(sequence.contains(BoosterScriptId.MODO_NO_MOLESTAR_JUEGO))
         assertTrue(sequence.contains(BoosterScriptId.OPTIMIZAR_RED_JUEGO))
+        assertTrue(sequence.contains(BoosterScriptId.ENERGIA_SIN_AHORRO_JUEGO))
         assertFalse(sequence.contains(BoosterScriptId.RESTAURAR_MODO_JUEGO))
         assertTrue(sequence.none { it.isRestoreScript })
         assertTrue(BoosterScriptId.RESTAURAR_MODO_JUEGO.isRestoreScript)

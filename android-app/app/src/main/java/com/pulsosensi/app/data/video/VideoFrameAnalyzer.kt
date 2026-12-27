@@ -79,14 +79,23 @@ class VideoFrameAnalyzer(
             val totalSteps = ((maxDurationMs / stepMs).toInt()).coerceIn(1, 360)
             val effectiveStepMs = (maxDurationMs / totalSteps).coerceAtLeast(stepMs)
 
-            nativeHandle = RustVideoBridge.nativeCreateSession(
-                roiCenterXNorm = roiCenterXNorm,
-                roiCenterYNorm = roiCenterYNorm,
-                roiRadiusNorm = roiRadiusNorm,
-                gameFpsTarget = fpsMode.targetFps,
-                effectivePpi = device.effectivePpi,
-                originalScreenWidthPx = device.longSidePx.toFloat()
-            )
+            // Determina orientación inicial usando dimensiones + rotación real de metadatos.
+            val metaWidth = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+                ?.toIntOrNull() ?: 0
+            val metaHeight = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+                ?.toIntOrNull() ?: 0
+            val metaRotation = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)
+                ?.toIntOrNull() ?: 0
+            val rotatedIsLandscape = if (metaWidth > 0 && metaHeight > 0) {
+                val (displayW, displayH) = if (metaRotation == 90 || metaRotation == 270) {
+                    metaHeight to metaWidth
+                } else {
+                    metaWidth to metaHeight
+                }
+                displayW >= displayH
+            } else {
+                true
+            }
 
             var reusableBuffer: ByteBuffer? = null
             var reusableArray = ByteArray(0)
@@ -100,6 +109,29 @@ class VideoFrameAnalyzer(
                         frame
                     } else {
                         frame.copy(Bitmap.Config.ARGB_8888, false).also { frame.recycle() }
+                    }
+
+                    // Se crea la sesión Rust al ver el primer fotograma real para asegurar que
+                    // el ancho de referencia coincide con la orientación efectiva devuelta por Android.
+                    if (nativeHandle == 0L) {
+                        val frameIsLandscape = if (argb.width != argb.height) {
+                            argb.width > argb.height
+                        } else {
+                            rotatedIsLandscape
+                        }
+                        val referenceWidthPx = if (frameIsLandscape) {
+                            device.longSidePx.toFloat()
+                        } else {
+                            device.shortSidePx.toFloat()
+                        }
+                        nativeHandle = RustVideoBridge.nativeCreateSession(
+                            roiCenterXNorm = roiCenterXNorm,
+                            roiCenterYNorm = roiCenterYNorm,
+                            roiRadiusNorm = roiRadiusNorm,
+                            gameFpsTarget = fpsMode.targetFps,
+                            effectivePpi = device.effectivePpi,
+                            originalScreenWidthPx = referenceWidthPx
+                        )
                     }
 
                     lastWidthPx = argb.width.toFloat()
@@ -127,6 +159,14 @@ class VideoFrameAnalyzer(
                 stepIndex++
                 currentMs += effectiveStepMs
                 onProgress((stepIndex.toFloat() / totalSteps.toFloat()).coerceIn(0f, 1f))
+            }
+
+            if (nativeHandle == 0L) {
+                return@withContext VideoAnalysisResult(
+                    game_fps_target = fpsMode.targetFps,
+                    effective_ppi = device.effectivePpi,
+                    status_message = "No se pudieron decodificar fotogramas válidos del video."
+                )
             }
 
             val rawJson = RustVideoBridge.nativeFinalizeSession(nativeHandle, lastWidthPx)

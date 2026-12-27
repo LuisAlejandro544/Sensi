@@ -212,4 +212,41 @@ class SensitivityEngineTest {
         )
         assertTrue(slow.unifiedValues.general > fast.unifiedValues.general)
     }
+
+    @Test
+    fun calibracion_inclinada_y_curva_compensa_al_alza_frente_a_vertical_recta() {
+        val device = samplePhone()
+        val straight = engine.generate(
+            device,
+            SensitivityRequest(
+                preference = SensitivityPreference.LOW,
+                dpiMode = DpiMode.WITH_DPI,
+                calibrationSample = TouchCalibrationSample(
+                    averageSpeedCmPerSec = 18.0f,
+                    averageDistanceCm = 3.0f,
+                    sampleCount = 4,
+                    measuredAtMillis = 1L,
+                    averageLiftAngleDeg = 82.0f,
+                    averageCurvatureRatio = 1.03f
+                )
+            )
+        )
+        val slantedCurved = engine.generate(
+            device,
+            SensitivityRequest(
+                preference = SensitivityPreference.LOW,
+                dpiMode = DpiMode.WITH_DPI,
+                calibrationSample = TouchCalibrationSample(
+                    averageSpeedCmPerSec = 18.0f,
+                    averageDistanceCm = 3.0f,
+                    sampleCount = 4,
+                    measuredAtMillis = 1L,
+                    averageLiftAngleDeg = 22.0f,
+                    averageCurvatureRatio = 1.38f
+                )
+            )
+        )
+        assertTrue(slantedCurved.breakdown.calibrationFactor > straight.breakdown.calibrationFactor)
+        assertTrue(slantedCurved.unifiedValues.general > straight.unifiedValues.general)
+    }
 }

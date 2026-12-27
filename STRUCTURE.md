@@ -39,10 +39,11 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │   ├── limpiar_cache_sistema.sh
 │           │   │   ├── cerrar_apps_fondo.sh     # Cierra y bloquea reapertura temporal
 │           │   │   ├── modo_no_molestar_juego.sh
-│           │   │   ├── optimizar_red_juego.sh
+│           │   │   ├── optimizar_red_juego.sh     # Restrict-background + auto_sync (fallback dumpsys)
+│           │   │   ├── energia_sin_ahorro_juego.sh # Ignora ahorro de batería 20% y Doze temporalmente
 │           │   │   ├── compilar_juego.sh
 │           │   │   ├── modo_juego_rendimiento.sh
-│           │   │   └── restaurar_modo_juego.sh  # Revierte apps, DND, red y GameManager
+│           │   │   └── restaurar_modo_juego.sh  # Revierte 1° DND, red, batería, GameManager; luego apps
 │           │   ├── java/com/pulsosensi/app/
 │           │   │   ├── PulsoSensiApp.kt          # Application: inicialización de contenedor/preferencias
 │           │   │   ├── MainActivity.kt           # Entry point Compose con edge-to-edge
@@ -50,26 +51,28 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │   │   ├── hardware/
 │           │   │   │   │   └── DeviceTelemetryReader.kt # Lectura real de pantalla, RAM, sensores y ABIs
 │           │   │   │   ├── storage/
+│           │   │   │   │   ├── ErrorReportStore.kt # Guarda último crash y genera reportes copiables
 │           │   │   │   │   └── ProfilePreferencesRepository.kt # Persistencia local DataStore + JSON
 │           │   │   │   ├── shizuku/
 │           │   │   │   │   ├── BoosterLifecycleReceiver.kt # Restauración / marca pendiente en apagado y reinicio
 │           │   │   │   │   ├── BoosterScriptManager.kt # Lee assets .sh, enlaza UserService, abre Free Fire y restaura
 │           │   │   │   │   ├── BoosterSessionStore.kt # Persistencia síncrona de sesión activa y restauración pendiente
-│           │   │   │   │   ├── BoosterUserService.java # Proceso privilegiado Shizuku que ejecuta .sh y consulta primer plano
+│           │   │   │   │   ├── BoosterUserService.java # Proceso Shizuku (timeout 120s / 240s restaurar) y primer plano
 │           │   │   │   │   ├── GameBoosterMonitorService.kt # FGS temporal que detecta salida de Free Fire y restaura
 │           │   │   │   │   ├── ShizukuManager.kt # Ciclo de vida del binder, Android 11+, permisos, Sui y Free Fire
 │           │   │   │   │   └── ShizukuPackageManager.java # IPackageManager + ShizukuBinderWrapper + grantRuntimePermission exacto
 │           │   │   │   └── video/
 │           │   │   │       ├── RustVideoBridge.kt # Declaración JNI de libpulso_video_analyzer.so
-│           │   │   │       └── VideoFrameAnalyzer.kt # Extracción de frames y streaming hacia Rust
+│           │   │   │       └── VideoFrameAnalyzer.kt # Extracción de frames, rotación real y streaming hacia Rust
 │           │   │   ├── domain/
 │           │   │   │   ├── engine/
-│           │   │   │   │   └── SensitivityEngine.kt # Motor matemático de sensibilidad (0–200 y botón %)
+│           │   │   │   │   └── SensitivityEngine.kt # Motor matemático (0–200, botón % y ángulo/curvatura)
 │           │   │   │   └── model/
-│           │   │   │       ├── BoosterModels.kt  # Catálogo .sh, downscale y reglas puras BoosterPolicy
+│           │   │   │       ├── BoosterModels.kt  # Catálogo .sh, progreso y reglas puras BoosterPolicy
 │           │   │   │       ├── DeviceProfile.kt  # Modelo físico del dispositivo y métricas derivadas
+│           │   │   │       ├── ErrorModels.kt    # Modelo ErrorReport y formateador ErrorReportBuilder
 │           │   │   │       ├── GameFpsMode.kt    # Enum de FPS (Normal/60/90/120) y VideoAnalysisResult
-│           │   │   │       ├── SensitivityModels.kt # Modelos de perfil, calibración y resultados
+│           │   │   │       ├── SensitivityModels.kt # Modelos de perfil, calibración (vel/ángulo/curvatura) y resultados
 │           │   │   │       ├── ShizukuModels.kt  # Modelos puros y ShizukuStateResolver
 │           │   │   │       └── WeaponClass.kt    # Categorías de arma y offsets de sensibilidad/botón
 │           │   │   └── ui/
@@ -101,6 +104,7 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           └── test/
 │               └── java/com/pulsosensi/app/domain/
 │                   ├── BoosterPolicyTest.kt # Pruebas unitarias JUnit 4 de reglas puras del Game Booster
+│                   ├── ErrorReportBuilderTest.kt # Pruebas unitarias JUnit 4 de reportes copiables
 │                   ├── SensitivityEngineTest.kt  # Pruebas unitarias JUnit 4 del motor de sensibilidad
 │                   └── ShizukuStateResolverTest.kt # Pruebas unitarias JUnit 4 del estado Shizuku/Sui
 ├── src/                                          # Vista web mínima ("Hello World") para entorno web

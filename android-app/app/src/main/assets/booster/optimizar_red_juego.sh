@@ -33,13 +33,22 @@ obtener_uid() {
 }
 
 if [ ! -f "$NET_STATE" ]; then
-    PREV_RB=$(cmd netpolicy get restrict-background 2>/dev/null | grep -E 'enabled|disabled' | head -n 1 || echo "disabled")
+    PREV_RB=$(cmd netpolicy get restrict-background 2>/dev/null | grep -E 'enabled|disabled' | head -n 1 | tr -d ' \r\n' || echo "disabled")
     if [ "$PREV_RB" != "enabled" ] && [ "$PREV_RB" != "disabled" ]; then
         PREV_RB="disabled"
     fi
-    PREV_SYNC=$(settings get global auto_sync 2>/dev/null || echo "skip")
-    case "$PREV_SYNC" in
-        0|1) ;;
+    RAW_SYNC=$(settings get global auto_sync 2>/dev/null | tr -d ' \r\n')
+    case "$RAW_SYNC" in
+        0|1) PREV_SYNC="$RAW_SYNC" ;;
+        null|"")
+            # En varias capas Android/Transsion la clave global auto_sync no existe hasta escribirla.
+            MASTER_SYNC=$(dumpsys content 2>/dev/null | grep -iE 'master sync|auto.?sync' | head -n 1 | tr '[:upper:]' '[:lower:]')
+            case "$MASTER_SYNC" in
+                *true*|*enabled*|*"=1"*) PREV_SYNC="1" ;;
+                *false*|*disabled*|*"=0"*) PREV_SYNC="0" ;;
+                *) PREV_SYNC="null" ;;
+            esac
+            ;;
         *) PREV_SYNC="skip" ;;
     esac
 
@@ -72,8 +81,10 @@ if [ ! -f "$NET_STATE" ]; then
         printf 'ADDED_UIDS=%s\n' "$ADDED_UIDS"
     } > "$NET_STATE"
 else
-    PREV_RB="previo_guardado"
-    PREV_SYNC="previo_guardado"
+    PREV_RB=$(sed -n 's/^PREV_RB=//p' "$NET_STATE" | head -n 1 | tr -d ' \r\n')
+    PREV_SYNC=$(sed -n 's/^PREV_SYNC=//p' "$NET_STATE" | head -n 1 | tr -d ' \r\n')
+    [ -z "$PREV_RB" ] && PREV_RB="previo_guardado"
+    [ -z "$PREV_SYNC" ] && PREV_SYNC="skip"
     ADDED_UIDS=""
 fi
 
@@ -83,10 +94,15 @@ if cmd netpolicy set restrict-background true >/dev/null 2>&1; then
 fi
 
 SYNC_OK=0
-if [ "$PREV_SYNC" = "1" ]; then
+if [ "$PREV_SYNC" = "1" ] || [ "$PREV_SYNC" = "null" ]; then
     if settings put global auto_sync 0 >/dev/null 2>&1; then
-        SYNC_OK=1
+        CHECK_SYNC=$(settings get global auto_sync 2>/dev/null | tr -d ' \r\n')
+        if [ "$CHECK_SYNC" = "0" ]; then
+            SYNC_OK=1
+        fi
     fi
+elif [ "$PREV_SYNC" = "0" ]; then
+    SYNC_OK=1
 fi
 
 echo "Red optimizada | restrict-background=$RB_OK (previo: $PREV_RB) | auto_sync_pausado=$SYNC_OK (previo: $PREV_SYNC) | UIDs protegidos agregados: ${ADDED_UIDS:-ninguno}"

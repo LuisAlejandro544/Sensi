@@ -102,7 +102,9 @@ data class TouchCalibrationSample(
     val averageSpeedCmPerSec: Float,
     val averageDistanceCm: Float,
     val sampleCount: Int,
-    val measuredAtMillis: Long
+    val measuredAtMillis: Long,
+    val averageLiftAngleDeg: Float? = null,
+    val averageCurvatureRatio: Float? = null
 )
 
 /**

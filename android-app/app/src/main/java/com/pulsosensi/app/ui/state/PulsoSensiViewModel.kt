@@ -288,11 +288,15 @@ class PulsoSensiViewModel(
     fun saveTouchCalibration(sample: TouchCalibrationSample) {
         viewModelScope.launch {
             repository.saveCalibrationSample(sample)
+            val angleSuffix = sample.averageLiftAngleDeg
+                ?.takeIf { it in 1f..90f }
+                ?.let { " · ángulo ${String.format(java.util.Locale.US, "%.0f°", it)}" }
+                .orEmpty()
             _uiState.update {
                 it.copy(
                     lastCalibration = sample,
                     draftRequest = it.draftRequest.copy(calibrationSample = sample),
-                    userMessage = "Calibración táctil guardada: ${String.format(java.util.Locale.US, "%.1f", sample.averageSpeedCmPerSec)} cm/s."
+                    userMessage = "Calibración guardada: ${String.format(java.util.Locale.US, "%.1f", sample.averageSpeedCmPerSec)} cm/s$angleSuffix."
                 )
             }
         }

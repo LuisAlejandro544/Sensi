@@ -58,10 +58,10 @@ private sealed class UserServiceBindResult {
  * - Publica el progreso real paso a paso (script en ejecución, índice y porcentaje).
  * - Al fallar Shizuku UserService o cualquier script, genera un [ErrorReport]
  *   listo para mostrar en un diálogo copiable.
- * - Al pulsar «Abrir Free Fire», ejecuta los 7 scripts de activación, inicia el
+ * - Al pulsar «Abrir Free Fire», ejecuta los 8 scripts de activación, inicia el
  *   monitor de salida (`GameBoosterMonitorService`) y lanza el juego.
  * - Al salir de Free Fire, apagar o reiniciar el equipo, ejecuta
- *   `restaurar_modo_juego.sh` (desbloqueando apps, No Molestar, red y GameManager)
+ *   `restaurar_modo_juego.sh` (desbloqueando apps, No Molestar, red, batería y GameManager)
  *   y desvincula el `UserService`.
  */
 class BoosterScriptManager(
@@ -121,7 +121,7 @@ class BoosterScriptManager(
     }
 
     /**
-     * Activa los 7 scripts `.sh` en orden usando exclusivamente Shizuku UserService,
+     * Activa los 8 scripts `.sh` en orden usando exclusivamente Shizuku UserService,
      * publicando progreso en vivo, inicia el monitor temporal de sesión y abre Free Fire.
      */
     suspend fun activateAndLaunch(targetPackage: String): Result<Unit> = mutex.withLock {
@@ -348,7 +348,10 @@ class BoosterScriptManager(
             it.copy(
                 isRunning = true,
                 currentScript = BoosterScriptId.RESTAURAR_MODO_JUEGO,
-                statusMessage = "Ejecutando restaurar_modo_juego.sh vía Shizuku..."
+                currentStepIndex = 0,
+                totalSteps = 0,
+                progressFraction = 0f,
+                statusMessage = "Restaurando No Molestar, red, batería, GameManager y apps vía Shizuku..."
             )
         }
 

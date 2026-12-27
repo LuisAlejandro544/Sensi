@@ -21,17 +21,20 @@ Plan evolutivo por fases para PulsoSensi (app Android Kotlin + motor nativo Rust
 - [x] **CI en GitHub Actions (solo APK Debug)**: compilación automatizada sin PC con `sdkmanager` directo (`platforms;android-37.1`), NDK, Rust `1.101.0`, `cargo-ndk 4.1.2` y Gradle `9.9.4`.
 - [x] **Integración oficial de Shizuku / Sui (Android 11+) y Game Booster exclusivo para Free Fire**:
   - `ShizukuProvider`, `ShizukuManager`, `ShizukuPackageManager.java` (exacto con stub `compileOnly` en `hidden-api-stub/`).
-  - `BoosterUserService` (AIDL con `destroy() = 16777114`) ejecutando scripts `.sh` exclusivos de Shizuku leídos desde `assets/booster/` sin escribir en almacenamiento externo.
-  - Scripts incluidos: `diagnostico_ram_cpu.sh`, `limpiar_cache_sistema.sh`, `cerrar_apps_fondo.sh` (con bloqueo temporal contra reapertura), `modo_no_molestar_juego.sh`, `optimizar_red_juego.sh`, `compilar_juego.sh`, `modo_juego_rendimiento.sh` y `restaurar_modo_juego.sh`.
-  - Botón **«Abrir Free Fire»**, monitor temporal de salida (`GameBoosterMonitorService`), receptor de apagado/reinicio (`BoosterLifecycleReceiver`) y pruebas unitarias (`ShizukuStateResolverTest`, `BoosterPolicyTest`).
+  - `BoosterUserService` (AIDL con `destroy() = 16777114`, timeout `120s` general y `240s` para restauración) ejecutando scripts `.sh` exclusivos de Shizuku leídos desde `assets/booster/` sin escribir en almacenamiento externo.
+  - Scripts incluidos (9 en total): `diagnostico_ram_cpu.sh`, `limpiar_cache_sistema.sh`, `cerrar_apps_fondo.sh` (con bloqueo temporal contra reapertura), `modo_no_molestar_juego.sh`, `optimizar_red_juego.sh` (con respaldo `dumpsys content` para `auto_sync`), `energia_sin_ahorro_juego.sh`, `compilar_juego.sh`, `modo_juego_rendimiento.sh` y `restaurar_modo_juego.sh` (restaura **primero** No Molestar, red, batería y GameManager, y al final las apps bloqueadas).
+  - Progreso paso a paso en vivo (con reinicio visual al restaurar), diálogo global copiable de errores (`ErrorDetailDialog` + captura de crash en `ErrorReportStore`), botón **«Abrir Free Fire»**, monitor temporal de salida (`GameBoosterMonitorService`), receptor de apagado/reinicio (`BoosterLifecycleReceiver`) y pruebas unitarias (`ShizukuStateResolverTest`, `BoosterPolicyTest`, `ErrorReportBuilderTest`).
+- [x] **Correcciones del analizador Rust y calibración real**:
+  - Manejo explícito de rotación/orientación real (`METADATA_KEY_VIDEO_ROTATION` + dimensiones del primer fotograma decodificado en `VideoFrameAnalyzer`).
+  - Aceptación de tirones inclinados/chuecos desde `12°` en `tracker.rs` (con etiqueta `Arrastre muy inclinado (chueco)` y tests unitarios de inclinación y curva en J).
+  - Integración de `averageLiftAngleDeg` y `averageCurvatureRatio` en `TouchCalibrationSample` y `SensitivityEngine` (con test unitario comparativo).
 - [x] **Documentación raíz completa**: `README.md`, `ROADMAP.md`, `STRUCTURE.md`, `AI_CONTEXT.md`, `AGENTS.md` y `README_AI.md`.
 
 ## En validación / siguiente iteración
 
-- [ ] **Primera ejecución real en GitHub Actions con Rust + Shizuku + AIDL**: validar compilación de `hiddenApiStubJar`, `IBoosterUserService.aidl`, `libpulso_video_analyzer.so` en las 3 ABIs y ejecución de `cargo test` + `testDebugUnitTest`.
-- [ ] **Validación real de scripts `.sh` en dispositivo Android 11+/12+ con Shizuku**: verificar salida de los 7 scripts de activación (incluyendo bloqueo contra reapertura en `cerrar_apps_fondo.sh`, `limpiar_cache_sistema.sh`, `modo_no_molestar_juego.sh` y `optimizar_red_juego.sh`) y restauración completa en `restaurar_modo_juego.sh` tras salir de Free Fire o reiniciar.
+- [ ] **Validación real en GitHub Actions y dispositivo de los nuevos ajustes**: confirmar compilación Debug con `energia_sin_ahorro_juego.sh`, orden rápido de `restaurar_modo_juego.sh` (`240s` timeout), pausa/restauración de `auto_sync` y compensación de ángulo/curvatura en Rust.
 - [ ] **Ajuste fino del detector de «Mostrar toques» en Rust**: calibrar umbrales de luminancia, saturación y contraste local a partir de grabaciones reales en pantallas con distintos brillos, compresores H.264 y HUDs claros/oscuros.
-- [ ] **Manejo explícito de videos en vertical vs horizontal**: validar rotación de metadatos (`METADATA_KEY_VIDEO_ROTATION`) antes de mapear `scale_to_device`.
+- [ ] **Permiso `POST_NOTIFICATIONS` en runtime (Android 13+)**: solicitarlo de forma amigable para reforzar la estabilidad de `GameBoosterMonitorService` en capas agresivas (como HiOS).
 
 ## Próximas mejoras de producto
 

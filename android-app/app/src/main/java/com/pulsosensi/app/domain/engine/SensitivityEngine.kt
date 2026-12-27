@@ -124,17 +124,49 @@ class SensitivityEngine {
         val gripFactor = request.gripStyle.speedFactor
         val fineTuneFactor = 1f + (request.fineTunePercent.coerceIn(-10, 10) / 100f)
 
-        // 9. Factor real de calibración táctil (solo si el usuario deslizó en el panel).
+        // 9. Factor real de calibración táctil (velocidad + ángulo/curvatura opcionales de Rust).
         val calibrationSample = request.calibrationSample
         val calibrationFactor = if (calibrationSample != null && calibrationSample.averageSpeedCmPerSec > 0f) {
             val speedRefCmPerSec = 18.0f
             val ratio = speedRefCmPerSec / calibrationSample.averageSpeedCmPerSec.coerceIn(6f, 45f)
-            (1f + (ratio - 1f) * 0.18f).coerceIn(0.91f, 1.11f).also {
-                notes.add(
-                    "Calibración táctil real integrada (${calibrationSample.sampleCount} muestras, " +
-                        "${String.format(java.util.Locale.US, "%.1f", calibrationSample.averageSpeedCmPerSec)} cm/s)."
-                )
+            val speedFactor = (1f + (ratio - 1f) * 0.18f).coerceIn(0.91f, 1.11f)
+
+            // Si el levantamiento sale inclinado/chueco (< 72°), parte del movimiento se pierde en X.
+            val liftAngle = calibrationSample.averageLiftAngleDeg
+            val angleFactor = if (liftAngle != null && liftAngle in 1f..90f && liftAngle < 72f) {
+                val clampedAngle = liftAngle.coerceIn(12f, 72f)
+                (1f + ((72f - clampedAngle) / 60f) * 0.08f).coerceIn(1.00f, 1.08f)
+            } else {
+                1.0f
             }
+
+            // En arrastre en J/curvo (> 1.15), parte de la trayectoria se consume en la curva inicial.
+            val curvature = calibrationSample.averageCurvatureRatio
+            val curvatureFactor = if (curvature != null && curvature > 1.15f) {
+                val clampedCurve = curvature.coerceIn(1.15f, 1.70f)
+                (1f + ((clampedCurve - 1.15f) / 0.55f) * 0.04f).coerceIn(1.00f, 1.04f)
+            } else {
+                1.0f
+            }
+
+            val extraParts = buildList {
+                if (liftAngle != null && liftAngle in 1f..90f) {
+                    add("ángulo ${String.format(java.util.Locale.US, "%.0f°", liftAngle)}")
+                }
+                if (curvature != null && curvature >= 1.15f) {
+                    add("curvatura ${String.format(java.util.Locale.US, "%.2f", curvature)}")
+                }
+            }
+            val extraSuffix = if (extraParts.isNotEmpty()) ", ${extraParts.joinToString(", ")}" else ""
+            notes.add(
+                "Calibración real integrada (${calibrationSample.sampleCount} muestras, " +
+                    "${String.format(java.util.Locale.US, "%.1f", calibrationSample.averageSpeedCmPerSec)} cm/s$extraSuffix)."
+            )
+            if (liftAngle != null && liftAngle in 1f..35f) {
+                notes.add("Se detectó levantamiento muy inclinado; se añadió un refuerzo vertical controlado para evitar tiros al pecho.")
+            }
+
+            (speedFactor * angleFactor * curvatureFactor).coerceIn(0.91f, 1.16f)
         } else {
             1.0f
         }

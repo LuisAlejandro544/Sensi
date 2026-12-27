@@ -35,6 +35,11 @@ enum class BoosterScriptId(
         displayName = "Optimizar red en partida",
         description = "Restringe datos en segundo plano y pausa auto_sync protegiendo Free Fire, Shizuku y PulsoSensi."
     ),
+    ENERGIA_SIN_AHORRO_JUEGO(
+        fileName = "energia_sin_ahorro_juego.sh",
+        displayName = "Ignorar ahorro de batería (20%)",
+        description = "Desactiva temporalmente el ahorro de batería/umbral 20% y protege Free Fire de Doze."
+    ),
     COMPILAR_JUEGO(
         fileName = "compilar_juego.sh",
         displayName = "Compilar Free Fire (ART)",
@@ -116,6 +121,7 @@ object BoosterPolicy {
         BoosterScriptId.CERRAR_APPS_FONDO,
         BoosterScriptId.MODO_NO_MOLESTAR_JUEGO,
         BoosterScriptId.OPTIMIZAR_RED_JUEGO,
+        BoosterScriptId.ENERGIA_SIN_AHORRO_JUEGO,
         BoosterScriptId.COMPILAR_JUEGO,
         BoosterScriptId.MODO_JUEGO_RENDIMIENTO
     )

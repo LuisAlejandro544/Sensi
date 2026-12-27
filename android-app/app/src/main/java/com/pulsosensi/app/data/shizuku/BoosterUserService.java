@@ -30,7 +30,8 @@ public class BoosterUserService extends IBoosterUserService.Stub {
 
     private static final String TAG = "BoosterUserService";
     private static final int MAX_OUTPUT_CHARS = 12_000;
-    private static final long SCRIPT_TIMEOUT_SECONDS = 90L;
+    private static final long SCRIPT_TIMEOUT_SECONDS = 120L;
+    private static final long RESTORE_SCRIPT_TIMEOUT_SECONDS = 240L;
     private static final Pattern RESUMED_PKG_PATTERN = Pattern.compile(
         "(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\\n]*?([a-zA-Z0-9._]+)/"
     );
@@ -93,10 +94,13 @@ public class BoosterUserService extends IBoosterUserService.Stub {
                 }
             }
 
-            boolean finished = process.waitFor(SCRIPT_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            long timeoutSeconds = isRestoreScript(scriptContent)
+                ? RESTORE_SCRIPT_TIMEOUT_SECONDS
+                : SCRIPT_TIMEOUT_SECONDS;
+            boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
             if (!finished) {
                 process.destroyForcibly();
-                return "124|Tiempo de espera agotado al ejecutar el script.\n" + output;
+                return "124|Tiempo de espera agotado (" + timeoutSeconds + "s) al ejecutar el script.\n" + output;
             }
 
             int exitCode = process.exitValue();
@@ -152,6 +156,14 @@ public class BoosterUserService extends IBoosterUserService.Stub {
 
     private static boolean isAllowedPackage(String pkg) {
         return "com.dts.freefireth".equals(pkg) || "com.dts.freefiremax".equals(pkg);
+    }
+
+    private static boolean isRestoreScript(String scriptContent) {
+        return scriptContent.contains("# restaurar_modo_juego.sh");
+    }
+
+    private static boolean isRestoreScript(String scriptContent) {
+        return scriptContent.contains("# restaurar_modo_juego.sh");
     }
 
     private static boolean isAllowedExtra(String value) {
