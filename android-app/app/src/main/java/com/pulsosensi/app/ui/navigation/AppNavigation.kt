@@ -318,6 +318,8 @@ fun AppNavigation(
                     onRefreshStatus = { viewModel.refreshShizukuStatus() },
                     onRequestPermission = { viewModel.requestShizukuPermission() },
                     onSelectDownscale = { viewModel.updateBoosterDownscale(it) },
+                    onToggleRestrictMetaServices = { viewModel.updateRestrictMetaServices(it) },
+                    onRunDiagnosticScript = { scriptId -> viewModel.runBoosterDiagnostic(scriptId) },
                     onLaunchFreeFire = { pkg -> viewModel.launchFreeFireWithBooster(pkg) },
                     onDeactivateBooster = { viewModel.deactivateBoosterAndRestore() },
                     onCreateOpenShizukuIntent = shizukuManager::createOpenShizukuIntent,

@@ -38,12 +38,15 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │   ├── diagnostico_ram_cpu.sh
 │           │   │   ├── limpiar_cache_sistema.sh
 │           │   │   ├── cerrar_apps_fondo.sh     # Cierra y bloquea reapertura temporal
+│           │   │   ├── restringir_servicios_meta.sh # Opcional: restringe servicios de sistema de Meta
 │           │   │   ├── modo_no_molestar_juego.sh
 │           │   │   ├── optimizar_red_juego.sh     # Restrict-background + auto_sync (fallback dumpsys)
 │           │   │   ├── energia_sin_ahorro_juego.sh # Ignora ahorro de batería 20% y Doze temporalmente
 │           │   │   ├── compilar_juego.sh
 │           │   │   ├── modo_juego_rendimiento.sh
-│           │   │   └── restaurar_modo_juego.sh  # Revierte 1° DND, red, batería, GameManager; luego apps
+│           │   │   ├── restaurar_modo_juego.sh  # Revierte 1° DND, red, batería, GameManager; luego Meta/apps
+│           │   │   ├── verificar_restauracion.sh # Solo lectura: comprueba .state pendientes y valores reales
+│           │   │   └── diagnostico_ping_red.sh  # Solo lectura: red activa, señal Wi-Fi, ping y pérdida
 │           │   ├── java/com/pulsosensi/app/
 │           │   │   ├── PulsoSensiApp.kt          # Application: inicialización de contenedor/preferencias
 │           │   │   ├── MainActivity.kt           # Entry point Compose con edge-to-edge

@@ -81,6 +81,7 @@ class BoosterScriptManager(
             pendingRestoreAfterReboot = store.pendingRestoreAfterReboot,
             activePackage = store.activePackage,
             selectedDownscale = store.selectedDownscale,
+            restrictMetaServices = store.restrictMetaServices,
             statusMessage = when {
                 store.pendingRestoreAfterReboot ->
                     "Hay una restauración pendiente tras reiniciar. Conecta Shizuku para restaurar automáticamente."
@@ -96,6 +97,11 @@ class BoosterScriptManager(
     fun updateDownscale(option: BoosterDownscaleOption) {
         store.selectedDownscale = option
         _stateFlow.update { it.copy(selectedDownscale = option) }
+    }
+
+    fun updateRestrictMetaServices(enabled: Boolean) {
+        store.restrictMetaServices = enabled
+        _stateFlow.update { it.copy(restrictMetaServices = enabled) }
     }
 
     /**
@@ -162,7 +168,7 @@ class BoosterScriptManager(
                 )
             )
 
-        val sequence = BoosterPolicy.ACTIVATION_SEQUENCE
+        val sequence = BoosterPolicy.buildActivationSequence(store.restrictMetaServices)
         val initialStatuses = sequence.associateWith { BoosterStepStatus.PENDING }.toMutableMap()
 
         _stateFlow.update {
@@ -295,6 +301,116 @@ class BoosterScriptManager(
         }
 
         Result.success(Unit)
+    }
+
+    /**
+     * Ejecuta bajo demanda un script `.sh` de solo lectura (`verificar_restauracion.sh`
+     * o `diagnostico_ping_red.sh`) exclusivamente mediante Shizuku UserService.
+     */
+    suspend fun runDiagnosticScript(
+        scriptId: BoosterScriptId,
+        targetPackage: String = store.activePackage ?: BoosterPolicy.FREE_FIRE_PACKAGE
+    ): Result<BoosterScriptResult> = mutex.withLock {
+        if (!scriptId.isDiagnosticOnly) {
+            return@withLock Result.failure(
+                buildDiagnosticFailure(
+                    title = "Script no diagnóstico",
+                    summary = "Solo se permiten scripts de solo lectura desde este botón.",
+                    targetPackage = targetPackage
+                )
+            )
+        }
+        val safePkg = if (BoosterPolicy.isAllowedPackage(targetPackage)) {
+            targetPackage
+        } else {
+            BoosterPolicy.FREE_FIRE_PACKAGE
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            return@withLock Result.failure(
+                buildDiagnosticFailure(
+                    title = "Android no compatible",
+                    summary = "Los diagnósticos vía Shizuku requieren Android 11 o superior.",
+                    targetPackage = safePkg
+                )
+            )
+        }
+        if (!isShizukuReady()) {
+            return@withLock Result.failure(
+                buildDiagnosticFailure(
+                    title = "Shizuku no está listo",
+                    summary = "Conecta y autoriza Shizuku primero para ejecutar ${scriptId.fileName}.",
+                    targetPackage = safePkg
+                )
+            )
+        }
+
+        _stateFlow.update {
+            it.copy(
+                isRunning = true,
+                currentScript = scriptId,
+                currentStepIndex = 1,
+                totalSteps = 1,
+                progressFraction = 0.4f,
+                statusMessage = "Ejecutando ${scriptId.fileName}..."
+            )
+        }
+
+        val bindResult = ensureUserServiceBound()
+        val service = when (bindResult) {
+            is UserServiceBindResult.Connected -> bindResult.service
+            is UserServiceBindResult.Failed -> {
+                val report = buildUserServiceErrorReport(safePkg, bindResult)
+                _stateFlow.update {
+                    it.copy(
+                        isRunning = false,
+                        currentScript = null,
+                        currentStepIndex = 0,
+                        totalSteps = 0,
+                        progressFraction = 0f,
+                        statusMessage = bindResult.reason
+                    )
+                }
+                return@withLock Result.failure(BoosterDiagnosticException(report, bindResult.cause))
+            }
+        }
+
+        val scriptResult = executeAssetScript(service, scriptId, safePkg, "1.0")
+        val updatedResults = _stateFlow.value.lastResults
+            .filterNot { it.scriptId == scriptId }
+            .plus(scriptResult)
+
+        if (!store.isSessionActive) {
+            unbindUserService()
+        }
+
+        _stateFlow.update {
+            it.copy(
+                isRunning = false,
+                currentScript = null,
+                currentStepIndex = 0,
+                totalSteps = 0,
+                progressFraction = 0f,
+                lastResults = updatedResults,
+                statusMessage = if (scriptResult.succeeded) {
+                    "${scriptId.displayName} completado. Revisa la salida real abajo."
+                } else {
+                    "${scriptId.fileName} devolvió código ${scriptResult.exitCode}."
+                }
+            )
+        }
+
+        if (!scriptResult.succeeded) {
+            return@withLock Result.failure(
+                buildDiagnosticFailure(
+                    title = "Error en ${scriptId.displayName}",
+                    summary = "${scriptId.fileName} devolvió código ${scriptResult.exitCode}.",
+                    targetPackage = safePkg,
+                    extraDetails = mapOf("Salida" to scriptResult.output)
+                )
+            )
+        }
+
+        Result.success(scriptResult)
     }
 
     /**

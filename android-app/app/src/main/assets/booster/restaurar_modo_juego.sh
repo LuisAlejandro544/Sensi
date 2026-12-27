@@ -28,6 +28,7 @@ fi
 
 STATE_DIR="/data/local/tmp/pulsosensi_booster"
 FROZEN_STATE="$STATE_DIR/frozen_apps.state"
+META_STATE="$STATE_DIR/meta_services.state"
 DND_STATE="$STATE_DIR/dnd.state"
 NET_STATE="$STATE_DIR/net.state"
 POWER_STATE="$STATE_DIR/power.state"
@@ -114,38 +115,52 @@ else
     GAME_MSG="GameManager ($RC_RESET): $OUT_RESET | $OUT_STD"
 fi
 
-# 5. Al final: restaura apps que fueron bloqueadas en segundo plano.
-APPS_RESTAURADAS=0
-APPS_TOTALES=0
-if [ -f "$FROZEN_STATE" ]; then
-    while IFS='|' read -r APP PREV_OP PREV_BUCKET; do
-        APP=$(printf '%s' "$APP" | tr -d ' \r\n')
-        PREV_OP=$(printf '%s' "$PREV_OP" | tr -d ' \r\n')
-        PREV_BUCKET=$(printf '%s' "$PREV_BUCKET" | tr -d ' \r\n')
-        case "$APP" in
-            ""|*[!a-zA-Z0-9._]*) continue ;;
-        esac
-        APPS_TOTALES=$((APPS_TOTALES + 1))
+# Función auxiliar para restaurar apps de usuario o servicios de Meta guardados.
+restaurar_lista_apps() {
+    ARCHIVO="$1"
+    REST=0
+    TOT=0
+    if [ -f "$ARCHIVO" ]; then
+        while IFS='|' read -r APP PREV_OP PREV_BUCKET; do
+            APP=$(printf '%s' "$APP" | tr -d ' \r\n')
+            PREV_OP=$(printf '%s' "$PREV_OP" | tr -d ' \r\n')
+            PREV_BUCKET=$(printf '%s' "$PREV_BUCKET" | tr -d ' \r\n')
+            case "$APP" in
+                ""|*[!a-zA-Z0-9._]*) continue ;;
+            esac
+            TOT=$((TOT + 1))
 
-        case "$PREV_OP" in
-            allow|ignore|deny|foreground|default) ;;
-            *) PREV_OP="default" ;;
-        esac
-        cmd appops set "$APP" RUN_ANY_IN_BACKGROUND "$PREV_OP" >/dev/null 2>&1 || true
+            case "$PREV_OP" in
+                allow|ignore|deny|foreground|default) ;;
+                *) PREV_OP="default" ;;
+            esac
+            cmd appops set "$APP" RUN_ANY_IN_BACKGROUND "$PREV_OP" >/dev/null 2>&1 || true
 
-        case "$PREV_BUCKET" in
-            active|working_set|frequent|rare|restricted)
-                am set-standby-bucket "$APP" "$PREV_BUCKET" >/dev/null 2>&1 || true
-                ;;
-        esac
+            case "$PREV_BUCKET" in
+                active|working_set|frequent|rare|restricted)
+                    am set-standby-bucket "$APP" "$PREV_BUCKET" >/dev/null 2>&1 || true
+                    ;;
+            esac
 
-        am set-inactive "$APP" false >/dev/null 2>&1 || true
-        APPS_RESTAURADAS=$((APPS_RESTAURADAS + 1))
-    done < "$FROZEN_STATE"
-    rm -f "$FROZEN_STATE" 2>/dev/null || true
-fi
+            am set-inactive "$APP" false >/dev/null 2>&1 || true
+            REST=$((REST + 1))
+        done < "$ARCHIVO"
+        rm -f "$ARCHIVO" 2>/dev/null || true
+    fi
+    RESULT_REST="$REST"
+    RESULT_TOT="$TOT"
+}
+
+# 5. Al final: restaura servicios de Meta opcionales y apps bloqueadas en segundo plano.
+restaurar_lista_apps "$META_STATE"
+META_RESTAURADOS="$RESULT_REST"
+META_TOTALES="$RESULT_TOT"
+
+restaurar_lista_apps "$FROZEN_STATE"
+APPS_RESTAURADAS="$RESULT_REST"
+APPS_TOTALES="$RESULT_TOT"
 
 rmdir "$STATE_DIR" 2>/dev/null || true
 
-echo "Restaurado -> DND: $DND_MSG | Red: $NET_MSG | Batería: $POWER_MSG | $GAME_MSG | Apps: $APPS_RESTAURADAS/$APPS_TOTALES"
+echo "Restaurado -> DND: $DND_MSG | Red: $NET_MSG | Batería: $POWER_MSG | $GAME_MSG | Meta: $META_RESTAURADOS/$META_TOTALES | Apps: $APPS_RESTAURADAS/$APPS_TOTALES"
 exit 0

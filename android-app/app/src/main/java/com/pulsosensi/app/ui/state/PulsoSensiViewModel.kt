@@ -12,6 +12,7 @@ import com.pulsosensi.app.data.storage.ErrorReportStore
 import com.pulsosensi.app.data.storage.ProfilePreferencesRepository
 import com.pulsosensi.app.domain.engine.SensitivityEngine
 import com.pulsosensi.app.domain.model.BoosterDownscaleOption
+import com.pulsosensi.app.domain.model.BoosterScriptId
 import com.pulsosensi.app.domain.model.BoosterSessionState
 import com.pulsosensi.app.domain.model.DeviceProfile
 import com.pulsosensi.app.domain.model.DpiMode
@@ -330,6 +331,43 @@ class PulsoSensiViewModel(
 
     fun updateBoosterDownscale(option: BoosterDownscaleOption) {
         boosterScriptManager.updateDownscale(option)
+    }
+
+    fun updateRestrictMetaServices(enabled: Boolean) {
+        boosterScriptManager.updateRestrictMetaServices(enabled)
+    }
+
+    fun runBoosterDiagnostic(scriptId: BoosterScriptId) {
+        val targetPackage = when {
+            _uiState.value.shizukuStatus.isFreeFireInstalled ->
+                com.pulsosensi.app.domain.model.BoosterPolicy.FREE_FIRE_PACKAGE
+            _uiState.value.shizukuStatus.isFreeFireMaxInstalled ->
+                com.pulsosensi.app.domain.model.BoosterPolicy.FREE_FIRE_MAX_PACKAGE
+            else -> com.pulsosensi.app.domain.model.BoosterPolicy.FREE_FIRE_PACKAGE
+        }
+        viewModelScope.launch {
+            boosterScriptManager.runDiagnosticScript(scriptId, targetPackage)
+                .onSuccess {
+                    _uiState.update { state ->
+                        state.copy(userMessage = "${scriptId.displayName} completado.")
+                    }
+                }
+                .onFailure { error ->
+                    val report = (error as? BoosterDiagnosticException)?.report
+                        ?: ErrorReportStore.fromThrowable(
+                            title = "Error en ${scriptId.displayName}",
+                            source = scriptId.fileName,
+                            summary = error.localizedMessage ?: "No se pudo ejecutar ${scriptId.fileName}.",
+                            throwable = error
+                        )
+                    _uiState.update {
+                        it.copy(
+                            errorMessage = report.summary,
+                            errorReport = report
+                        )
+                    }
+                }
+        }
     }
 
     fun launchFreeFireWithBooster(targetPackage: String) {

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,9 +38,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -46,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pulsosensi.app.domain.model.BoosterDownscaleOption
 import com.pulsosensi.app.domain.model.BoosterPolicy
+import com.pulsosensi.app.domain.model.BoosterScriptId
 import com.pulsosensi.app.domain.model.BoosterSessionState
 import com.pulsosensi.app.domain.model.BoosterStepStatus
 import com.pulsosensi.app.domain.model.ShizukuConnectionState
@@ -79,6 +84,8 @@ fun ShizukuScreen(
     onRefreshStatus: () -> Unit,
     onRequestPermission: () -> Unit,
     onSelectDownscale: (BoosterDownscaleOption) -> Unit,
+    onToggleRestrictMetaServices: (Boolean) -> Unit,
+    onRunDiagnosticScript: (BoosterScriptId) -> Unit,
     onLaunchFreeFire: (String) -> Unit,
     onDeactivateBooster: () -> Unit,
     onCreateOpenShizukuIntent: () -> Intent?,
@@ -314,6 +321,33 @@ fun ShizukuScreen(
                         )
                     }
 
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(SlateSurfaceElevated, RoundedCornerShape(12.dp))
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Restringir servicios de Meta (opcional)",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Limita temporalmente com.facebook.services, system y appmanager (reversible, sin deshabilitarlos ni tocar Google Play Services o WhatsApp).",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = boosterState.restrictMetaServices,
+                            onCheckedChange = onToggleRestrictMetaServices,
+                            enabled = !boosterState.isRunning
+                        )
+                    }
+
                     if (hasNormal) {
                         Button(
                             onClick = { onLaunchFreeFire(BoosterPolicy.FREE_FIRE_PACKAGE) },
@@ -463,8 +497,44 @@ fun ShizukuScreen(
                         }
                     }
 
+                    OutlinedButton(
+                        onClick = { onRunDiagnosticScript(BoosterScriptId.VERIFICAR_RESTAURACION) },
+                        enabled = status.isReadyForBooster && !boosterState.isRunning,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VerifiedUser,
+                            contentDescription = null,
+                            tint = SignalEmerald,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Verificar restauración")
+                    }
+
+                    OutlinedButton(
+                        onClick = { onRunDiagnosticScript(BoosterScriptId.DIAGNOSTICO_PING_RED) },
+                        enabled = status.isReadyForBooster && !boosterState.isRunning,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(46.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.NetworkCheck,
+                            contentDescription = null,
+                            tint = SignalCyan,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Diagnóstico de ping y red")
+                    }
+
                     Text(
-                        text = "Scripts incluidos en assets/booster/ (solo vía Shizuku UserService): diagnostico_ram_cpu.sh, limpiar_cache_sistema.sh, cerrar_apps_fondo.sh (cierra y bloquea reapertura en partida), modo_no_molestar_juego.sh, optimizar_red_juego.sh, energia_sin_ahorro_juego.sh, compilar_juego.sh, modo_juego_rendimiento.sh y restaurar_modo_juego.sh.",
+                        text = "Scripts incluidos en assets/booster/ (solo vía Shizuku UserService): diagnostico_ram_cpu.sh, limpiar_cache_sistema.sh, cerrar_apps_fondo.sh (cierra y bloquea reapertura en partida), restringir_servicios_meta.sh (opcional), modo_no_molestar_juego.sh, optimizar_red_juego.sh, energia_sin_ahorro_juego.sh, compilar_juego.sh, modo_juego_rendimiento.sh, restaurar_modo_juego.sh, verificar_restauracion.sh y diagnostico_ping_red.sh.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextSecondary
                     )

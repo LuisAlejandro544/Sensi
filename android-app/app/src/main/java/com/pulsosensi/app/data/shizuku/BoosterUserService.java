@@ -162,10 +162,6 @@ public class BoosterUserService extends IBoosterUserService.Stub {
         return scriptContent.contains("# restaurar_modo_juego.sh");
     }
 
-    private static boolean isRestoreScript(String scriptContent) {
-        return scriptContent.contains("# restaurar_modo_juego.sh");
-    }
-
     private static boolean isAllowedExtra(String value) {
         return "0.75".equals(value)
             || "0.80".equals(value)

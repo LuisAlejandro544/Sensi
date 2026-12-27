@@ -22,13 +22,16 @@ En la raíz del repositorio se mantiene además una vista web mínima (`Hello Wo
     - `diagnostico_ram_cpu.sh` (RAM, swap, estado térmico y procesos pesados).
     - `limpiar_cache_sistema.sh` (`pm trim-caches` para liberar caché temporal sin borrar datos).
     - `cerrar_apps_fondo.sh` (libera RAM cerrando apps de usuario y **bloquea su reapertura** en partida con `RUN_ANY_IN_BACKGROUND ignore`, standby bucket `restricted`/`rare` y `am set-inactive`, protegiendo teclado, launcher, SMS/marcador, Shizuku, PulsoSensi y Free Fire).
+    - `restringir_servicios_meta.sh` (opcional/opt-in, desactivado por defecto: limita temporalmente `com.facebook.services`, `com.facebook.system` y `com.facebook.appmanager` con barreras reversibles, sin `pm disable-user` ni tocar Google Play Services o WhatsApp).
     - `modo_no_molestar_juego.sh` (activa No Molestar en modo solo alarmas y guarda el `zen_mode` previo).
     - `optimizar_red_juego.sh` (restringe datos en segundo plano y pausa `auto_sync` usando `dumpsys content` como respaldo si la ROM devuelve `null`, protegiendo Free Fire, Shizuku y PulsoSensi en lista blanca).
     - `energia_sin_ahorro_juego.sh` (desactiva temporalmente el ahorro de batería / umbral automático del 20% y protege Free Fire de Doze; no ignora protección térmica ni de voltaje).
     - `compilar_juego.sh` (`cmd package compile -m speed-profile -f`).
     - `modo_juego_rendimiento.sh` (`cmd game` + `downscale` en Android 12+).
-    - `restaurar_modo_juego.sh` (restaura **primero** No Molestar, red/`auto_sync`, ahorro de batería/Doze y `GameManager`, y al final desbloquea apps guardadas al salir, apagar o reiniciar el teléfono).
-  - Muestra progreso en vivo por cada script `.sh` (reiniciando el indicador al restaurar) y abre un diálogo global con el detalle técnico copiable (`ErrorDetailDialog`) ante cualquier error de Shizuku, script o cierre inesperado.
+    - `restaurar_modo_juego.sh` (restaura **primero** No Molestar, red/`auto_sync`, ahorro de batería/Doze y `GameManager`, y al final servicios de Meta opcionales y apps bloqueadas al salir, apagar o reiniciar el teléfono).
+    - `verificar_restauracion.sh` (solo lectura bajo demanda: comprueba si quedaron archivos `.state` pendientes y muestra los valores actuales en Android).
+    - `diagnostico_ping_red.sh` (solo lectura bajo demanda: consulta tipo de red, señal Wi-Fi, ping y pérdida de paquetes antes de jugar).
+  - Muestra progreso en vivo por cada script `.sh` (reiniciando el indicador al restaurar), interruptor opcional para servicios de Meta, botones de diagnóstico y un diálogo global con el detalle técnico copiable (`ErrorDetailDialog`) ante cualquier error de Shizuku, script o cierre inesperado.
   - Se activan únicamente al pulsar **«Abrir Free Fire»** y se desactivan/restauran automáticamente al salir del juego (`GameBoosterMonitorService`), en apagado (`ACTION_SHUTDOWN`) o tras reinicio (`ACTION_BOOT_COMPLETED`, ejecutando la restauración en cuanto Shizuku vuelve a conectarse).
 - **Persistencia local**: perfiles guardados con DataStore Preferences y `kotlinx.serialization`.
 - **Distribución**: orientado a publicación de APK en tiendas de terceros (como Uptodown) y compilación directa desde GitHub Actions sin necesidad de PC.

@@ -77,8 +77,34 @@ class BoosterPolicyTest {
         assertTrue(sequence.contains(BoosterScriptId.MODO_NO_MOLESTAR_JUEGO))
         assertTrue(sequence.contains(BoosterScriptId.OPTIMIZAR_RED_JUEGO))
         assertTrue(sequence.contains(BoosterScriptId.ENERGIA_SIN_AHORRO_JUEGO))
+        assertFalse(sequence.contains(BoosterScriptId.RESTRINGIR_SERVICIOS_META))
         assertFalse(sequence.contains(BoosterScriptId.RESTAURAR_MODO_JUEGO))
+        assertFalse(sequence.contains(BoosterScriptId.VERIFICAR_RESTAURACION))
+        assertFalse(sequence.contains(BoosterScriptId.DIAGNOSTICO_PING_RED))
         assertTrue(sequence.none { it.isRestoreScript })
+        assertTrue(sequence.none { it.isDiagnosticOnly })
         assertTrue(BoosterScriptId.RESTAURAR_MODO_JUEGO.isRestoreScript)
+    }
+
+    @Test
+    fun buildActivationSequenceIncludesMetaOnlyWhenEnabled() {
+        val defaultSeq = BoosterPolicy.buildActivationSequence(restrictMetaServices = false)
+        assertEquals(8, defaultSeq.size)
+        assertFalse(defaultSeq.contains(BoosterScriptId.RESTRINGIR_SERVICIOS_META))
+
+        val metaSeq = BoosterPolicy.buildActivationSequence(restrictMetaServices = true)
+        assertEquals(9, metaSeq.size)
+        assertTrue(metaSeq.contains(BoosterScriptId.RESTRINGIR_SERVICIOS_META))
+        assertFalse(metaSeq.contains(BoosterScriptId.RESTAURAR_MODO_JUEGO))
+        assertTrue(metaSeq.none { it.isDiagnosticOnly })
+    }
+
+    @Test
+    fun diagnosticScriptsAreFlaggedCorrectly() {
+        assertTrue(BoosterScriptId.VERIFICAR_RESTAURACION.isDiagnosticOnly)
+        assertTrue(BoosterScriptId.DIAGNOSTICO_PING_RED.isDiagnosticOnly)
+        assertFalse(BoosterScriptId.RESTRINGIR_SERVICIOS_META.isDiagnosticOnly)
+        assertTrue(BoosterScriptId.RESTRINGIR_SERVICIOS_META.isOptional)
+        assertFalse(BoosterScriptId.CERRAR_APPS_FONDO.isDiagnosticOnly)
     }
 }

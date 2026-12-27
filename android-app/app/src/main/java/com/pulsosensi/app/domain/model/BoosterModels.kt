@@ -8,7 +8,9 @@ enum class BoosterScriptId(
     val fileName: String,
     val displayName: String,
     val description: String,
-    val isRestoreScript: Boolean = false
+    val isRestoreScript: Boolean = false,
+    val isOptional: Boolean = false,
+    val isDiagnosticOnly: Boolean = false
 ) {
     DIAGNOSTICO_RAM_CPU(
         fileName = "diagnostico_ram_cpu.sh",
@@ -24,6 +26,12 @@ enum class BoosterScriptId(
         fileName = "cerrar_apps_fondo.sh",
         displayName = "Cerrar y bloquear apps en fondo",
         description = "Cierra apps de usuario e impide que se reabran durante la partida protegiendo teclado, launcher, SMS/marcador, Shizuku y Free Fire."
+    ),
+    RESTRINGIR_SERVICIOS_META(
+        fileName = "restringir_servicios_meta.sh",
+        displayName = "Restringir servicios de Meta (opcional)",
+        description = "Limita temporalmente com.facebook.services, com.facebook.system y com.facebook.appmanager sin deshabilitarlos ni tocar Google Play Services o WhatsApp.",
+        isOptional = true
     ),
     MODO_NO_MOLESTAR_JUEGO(
         fileName = "modo_no_molestar_juego.sh",
@@ -53,8 +61,20 @@ enum class BoosterScriptId(
     RESTAURAR_MODO_JUEGO(
         fileName = "restaurar_modo_juego.sh",
         displayName = "Restaurar sistema",
-        description = "Desbloquea apps y restaura No Molestar, red y GameManager al salir, apagar o reiniciar.",
+        description = "Desbloquea apps/Meta y restaura No Molestar, red, batería y GameManager al salir, apagar o reiniciar.",
         isRestoreScript = true
+    ),
+    VERIFICAR_RESTAURACION(
+        fileName = "verificar_restauracion.sh",
+        displayName = "Verificar restauración",
+        description = "Solo lectura: comprueba si quedaron archivos .state pendientes y lee los ajustes actuales.",
+        isDiagnosticOnly = true
+    ),
+    DIAGNOSTICO_PING_RED(
+        fileName = "diagnostico_ping_red.sh",
+        displayName = "Diagnóstico de ping y red",
+        description = "Solo lectura: mide tipo de red, señal Wi-Fi, latencia y pérdida de paquetes.",
+        isDiagnosticOnly = true
     );
 
     val assetPath: String
@@ -95,6 +115,7 @@ data class BoosterSessionState(
     val pendingRestoreAfterReboot: Boolean = false,
     val activePackage: String? = null,
     val selectedDownscale: BoosterDownscaleOption = BoosterDownscaleOption.RES_85,
+    val restrictMetaServices: Boolean = false,
     val currentScript: BoosterScriptId? = null,
     val currentStepIndex: Int = 0,
     val totalSteps: Int = 0,
@@ -125,6 +146,25 @@ object BoosterPolicy {
         BoosterScriptId.COMPILAR_JUEGO,
         BoosterScriptId.MODO_JUEGO_RENDIMIENTO
     )
+
+    /**
+     * Construye la secuencia de activación respetando el interruptor opcional
+     * para restringir temporalmente los servicios de sistema de Meta.
+     */
+    fun buildActivationSequence(restrictMetaServices: Boolean = false): List<BoosterScriptId> {
+        if (!restrictMetaServices) return ACTIVATION_SEQUENCE
+        return listOf(
+            BoosterScriptId.DIAGNOSTICO_RAM_CPU,
+            BoosterScriptId.LIMPIAR_CACHE_SISTEMA,
+            BoosterScriptId.CERRAR_APPS_FONDO,
+            BoosterScriptId.RESTRINGIR_SERVICIOS_META,
+            BoosterScriptId.MODO_NO_MOLESTAR_JUEGO,
+            BoosterScriptId.OPTIMIZAR_RED_JUEGO,
+            BoosterScriptId.ENERGIA_SIN_AHORRO_JUEGO,
+            BoosterScriptId.COMPILAR_JUEGO,
+            BoosterScriptId.MODO_JUEGO_RENDIMIENTO
+        )
+    }
 
     private val RESUMED_ACTIVITY_REGEX = Regex(
         """(?:topResumedActivity|mResumedActivity|ResumedActivity)[^\n]*?([a-zA-Z0-9._]+)/"""

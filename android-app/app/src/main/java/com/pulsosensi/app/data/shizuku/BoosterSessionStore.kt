@@ -44,6 +44,12 @@ class BoosterSessionStore(context: Context) {
             prefs.edit().putString(KEY_DOWNSCALE, value.value).apply()
         }
 
+    var restrictMetaServices: Boolean
+        get() = prefs.getBoolean(KEY_RESTRICT_META, false)
+        set(value) {
+            prefs.edit().putBoolean(KEY_RESTRICT_META, value).apply()
+        }
+
     fun markActive(pkg: String) {
         prefs.edit()
             .putBoolean(KEY_ACTIVE, true)
@@ -74,5 +80,6 @@ class BoosterSessionStore(context: Context) {
         private const val KEY_ACTIVE_PKG = "active_package"
         private const val KEY_PENDING_RESTORE = "pending_restore_after_reboot"
         private const val KEY_DOWNSCALE = "selected_downscale"
+        private const val KEY_RESTRICT_META = "restrict_meta_services"
     }
 }
