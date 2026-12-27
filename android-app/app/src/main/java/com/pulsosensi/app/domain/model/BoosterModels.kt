@@ -75,6 +75,14 @@ data class BoosterScriptResult(
         get() = exitCode == 0
 }
 
+/** Estado individual de cada script `.sh` durante la ejecución en vivo. */
+enum class BoosterStepStatus(val label: String) {
+    PENDING("En espera"),
+    RUNNING("Ejecutando..."),
+    SUCCESS("OK"),
+    ERROR("Error")
+}
+
 /** Estado observable de la sesión temporal de Game Booster para Free Fire. */
 data class BoosterSessionState(
     val isActive: Boolean = false,
@@ -82,6 +90,11 @@ data class BoosterSessionState(
     val pendingRestoreAfterReboot: Boolean = false,
     val activePackage: String? = null,
     val selectedDownscale: BoosterDownscaleOption = BoosterDownscaleOption.RES_85,
+    val currentScript: BoosterScriptId? = null,
+    val currentStepIndex: Int = 0,
+    val totalSteps: Int = 0,
+    val progressFraction: Float = 0f,
+    val stepStatuses: Map<BoosterScriptId, BoosterStepStatus> = emptyMap(),
     val lastResults: List<BoosterScriptResult> = emptyList(),
     val statusMessage: String = "Listo. Los scripts se activan al pulsar «Abrir Free Fire» y se restauran al salir."
 )

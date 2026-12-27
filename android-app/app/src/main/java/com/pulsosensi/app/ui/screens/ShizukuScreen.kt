@@ -33,9 +33,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.pulsosensi.app.domain.model.BoosterDownscaleOption
 import com.pulsosensi.app.domain.model.BoosterPolicy
 import com.pulsosensi.app.domain.model.BoosterSessionState
+import com.pulsosensi.app.domain.model.BoosterStepStatus
 import com.pulsosensi.app.domain.model.ShizukuConnectionState
 import com.pulsosensi.app.domain.model.ShizukuStatus
 import com.pulsosensi.app.ui.components.InfoKeyValueRow
@@ -80,6 +83,7 @@ fun ShizukuScreen(
     onDeactivateBooster: () -> Unit,
     onCreateOpenShizukuIntent: () -> Intent?,
     onCreateDownloadShizukuIntent: () -> Intent,
+    onShowErrorReport: (String) -> Unit,
     onNotify: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -255,12 +259,18 @@ fun ShizukuScreen(
                         Text("Comprobar conexión nuevamente")
                     }
 
-                    if (!status.lastError.isNullOrBlank()) {
-                        Text(
-                            text = status.lastError,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = SignalOrange
-                        )
+                    val lastError = status.lastError
+                    if (!lastError.isNullOrBlank()) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = lastError,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SignalOrange
+                            )
+                            TextButton(onClick = { onShowErrorReport(lastError) }) {
+                                Text("Ver y copiar detalle del error", color = SignalCyan)
+                            }
+                        }
                     }
                 }
             }
@@ -329,7 +339,15 @@ fun ShizukuScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Abrir Free Fire",
+                                text = if (boosterState.isRunning) {
+                                    if (boosterState.currentStepIndex > 0 && boosterState.totalSteps > 0) {
+                                        "Ejecutando ${boosterState.currentStepIndex}/${boosterState.totalSteps}..."
+                                    } else {
+                                        "Conectando con Shizuku..."
+                                    }
+                                } else {
+                                    "Abrir Free Fire"
+                                },
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                             )
                         }
@@ -390,6 +408,58 @@ fun ShizukuScreen(
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text("Desactivar y restaurar ahora")
+                        }
+                    }
+
+                    if (boosterState.isRunning || boosterState.stepStatuses.isNotEmpty()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(SlateSurfaceElevated, RoundedCornerShape(12.dp))
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            val percent = (boosterState.progressFraction * 100f).toInt().coerceIn(0, 100)
+                            val progressTitle = when {
+                                boosterState.currentScript != null && boosterState.totalSteps > 0 ->
+                                    "Paso ${boosterState.currentStepIndex} de ${boosterState.totalSteps} · $percent%"
+                                boosterState.isRunning ->
+                                    "Conectando con Shizuku UserService..."
+                                else ->
+                                    "Última secuencia ejecutada"
+                            }
+                            InfoKeyValueRow(
+                                label = progressTitle,
+                                value = boosterState.currentScript?.fileName ?: if (boosterState.isRunning) "Iniciando..." else "Listo",
+                                valueColor = if (boosterState.isRunning) SignalCyan else SignalEmerald
+                            )
+                            if (boosterState.isRunning && boosterState.currentStepIndex == 0) {
+                                LinearProgressIndicator(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = SignalCyan,
+                                    trackColor = ObsidianBg
+                                )
+                            } else {
+                                LinearProgressIndicator(
+                                    progress = { boosterState.progressFraction.coerceIn(0f, 1f) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = if (boosterState.isRunning) SignalCyan else SignalEmerald,
+                                    trackColor = ObsidianBg
+                                )
+                            }
+                            boosterState.stepStatuses.forEach { (scriptId, stepStatus) ->
+                                val statusColor = when (stepStatus) {
+                                    BoosterStepStatus.PENDING -> TextSecondary
+                                    BoosterStepStatus.RUNNING -> SignalCyan
+                                    BoosterStepStatus.SUCCESS -> SignalEmerald
+                                    BoosterStepStatus.ERROR -> SignalOrange
+                                }
+                                InfoKeyValueRow(
+                                    label = scriptId.fileName,
+                                    value = stepStatus.label,
+                                    valueColor = statusColor
+                                )
+                            }
                         }
                     }
 

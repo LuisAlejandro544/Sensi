@@ -39,6 +39,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.pulsosensi.app.data.shizuku.ShizukuManager
+import com.pulsosensi.app.ui.components.ErrorDetailDialog
 import com.pulsosensi.app.ui.components.TouchCalibrationDialog
 import com.pulsosensi.app.ui.screens.DeviceAuditScreen
 import com.pulsosensi.app.ui.screens.HomeScreen
@@ -321,6 +322,7 @@ fun AppNavigation(
                     onDeactivateBooster = { viewModel.deactivateBoosterAndRestore() },
                     onCreateOpenShizukuIntent = shizukuManager::createOpenShizukuIntent,
                     onCreateDownloadShizukuIntent = shizukuManager::createDownloadShizukuIntent,
+                    onShowErrorReport = { msg -> viewModel.showShizukuErrorReport(msg) },
                     onNotify = { message -> showQuickMessage(message) }
                 )
             }
@@ -342,6 +344,15 @@ fun AppNavigation(
             device = calibrationDevice,
             onSaveCalibration = { viewModel.saveTouchCalibration(it) },
             onDismiss = { showHomeCalibrationDialog = false }
+        )
+    }
+
+    val activeErrorReport = uiState.errorReport
+    if (activeErrorReport != null) {
+        ErrorDetailDialog(
+            report = activeErrorReport,
+            onCopied = { showQuickMessage("Reporte de error copiado al portapapeles.") },
+            onDismiss = { viewModel.dismissErrorReport() }
         )
     }
 }

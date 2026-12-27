@@ -1,13 +1,21 @@
 package com.pulsosensi.app.ui.components
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -23,11 +31,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pulsosensi.app.domain.model.DeviceProfile
+import com.pulsosensi.app.domain.model.ErrorReport
 import com.pulsosensi.app.domain.model.SensitivityProfile
 import com.pulsosensi.app.domain.model.TouchCalibrationSample
+import com.pulsosensi.app.ui.theme.ObsidianBg
 import com.pulsosensi.app.ui.theme.SignalCyan
 import com.pulsosensi.app.ui.theme.SignalEmerald
 import com.pulsosensi.app.ui.theme.SignalOrange
@@ -304,4 +316,78 @@ private fun CompareRow(label: String, left: String, right: String) {
             color = SignalCyan
         )
     }
+}
+
+/**
+ * Popup global para mostrar cualquier error de Shizuku, scripts `.sh` o de la app
+ * con todo el detalle técnico seleccionable y un botón para copiarlo al portapapeles.
+ */
+@Composable
+fun ErrorDetailDialog(
+    report: ErrorReport,
+    onCopied: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SlateSurface,
+        title = {
+            Text(report.title, color = SignalOrange)
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "Origen: ${report.source}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = SignalCyan
+                )
+                if (report.summary.isNotBlank()) {
+                    Text(
+                        text = report.summary,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextPrimary
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = 280.dp)
+                        .background(ObsidianBg, RoundedCornerShape(12.dp))
+                        .padding(10.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    SelectionContainer {
+                        Text(
+                            text = report.detailText,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = FontFamily.Monospace
+                            ),
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cerrar", color = TextSecondary)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("PulsoSensi Error", report.detailText))
+                    onCopied()
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = SignalOrange)
+            ) {
+                Text("Copiar error")
+            }
+        }
+    )
 }

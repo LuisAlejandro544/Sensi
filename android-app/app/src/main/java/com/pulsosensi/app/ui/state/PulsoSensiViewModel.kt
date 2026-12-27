@@ -4,15 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pulsosensi.app.data.hardware.DeviceTelemetryReader
+import com.pulsosensi.app.data.shizuku.BoosterDiagnosticException
 import com.pulsosensi.app.data.shizuku.BoosterScriptManager
 import com.pulsosensi.app.data.shizuku.ShizukuManager
 import com.pulsosensi.app.data.storage.AppSettings
+import com.pulsosensi.app.data.storage.ErrorReportStore
 import com.pulsosensi.app.data.storage.ProfilePreferencesRepository
 import com.pulsosensi.app.domain.engine.SensitivityEngine
 import com.pulsosensi.app.domain.model.BoosterDownscaleOption
 import com.pulsosensi.app.domain.model.BoosterSessionState
 import com.pulsosensi.app.domain.model.DeviceProfile
 import com.pulsosensi.app.domain.model.DpiMode
+import com.pulsosensi.app.domain.model.ErrorReport
+import com.pulsosensi.app.domain.model.ErrorReportBuilder
 import com.pulsosensi.app.domain.model.GripStyle
 import com.pulsosensi.app.domain.model.SensitivityPreference
 import com.pulsosensi.app.domain.model.SensitivityProfile
@@ -45,7 +49,8 @@ data class PulsoSensiUiState(
     val boosterState: BoosterSessionState = BoosterSessionState(),
     val settings: AppSettings = AppSettings(),
     val userMessage: String? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val errorReport: ErrorReport? = null
 )
 
 /**
@@ -58,16 +63,25 @@ class PulsoSensiViewModel(
     private val repository: ProfilePreferencesRepository,
     private val engine: SensitivityEngine,
     private val shizukuManager: ShizukuManager,
-    private val boosterScriptManager: BoosterScriptManager
+    private val boosterScriptManager: BoosterScriptManager,
+    private val errorReportStore: ErrorReportStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PulsoSensiUiState())
     val uiState: StateFlow<PulsoSensiUiState> = _uiState.asStateFlow()
 
     init {
+        checkPendingCrashReport()
         observeLocalStorage()
         observeShizuku()
         refreshHardware()
+    }
+
+    private fun checkPendingCrashReport() {
+        val pendingCrash = runCatching { errorReportStore.consumePendingCrash() }.getOrNull()
+        if (pendingCrash != null) {
+            _uiState.update { it.copy(errorReport = pendingCrash) }
+        }
     }
 
     private fun observeShizuku() {
@@ -129,10 +143,17 @@ class PulsoSensiViewModel(
                     }
                 }
                 .onFailure { error ->
+                    val summary = "No se pudo leer la configuración del dispositivo: ${error.localizedMessage ?: "error desconocido"}"
                     _uiState.update {
                         it.copy(
                             isLoadingHardware = false,
-                            errorMessage = "No se pudo leer la configuración del dispositivo: ${error.localizedMessage ?: "error desconocido"}"
+                            errorMessage = summary,
+                            errorReport = ErrorReportStore.fromThrowable(
+                                title = "Error leyendo el dispositivo",
+                                source = "DeviceTelemetryReader",
+                                summary = summary,
+                                throwable = error
+                            )
                         )
                     }
                 }
@@ -311,8 +332,18 @@ class PulsoSensiViewModel(
         viewModelScope.launch {
             boosterScriptManager.activateAndLaunch(targetPackage)
                 .onFailure { error ->
+                    val report = (error as? BoosterDiagnosticException)?.report
+                        ?: ErrorReportStore.fromThrowable(
+                            title = "Error de Shizuku / Game Booster",
+                            source = "Game Booster",
+                            summary = error.localizedMessage ?: "No se pudo iniciar Free Fire con Game Booster.",
+                            throwable = error
+                        )
                     _uiState.update {
-                        it.copy(errorMessage = error.localizedMessage ?: "No se pudo iniciar Free Fire con Game Booster.")
+                        it.copy(
+                            errorMessage = error.localizedMessage ?: "No se pudo iniciar Free Fire con Game Booster.",
+                            errorReport = report
+                        )
                     }
                 }
         }
@@ -321,8 +352,62 @@ class PulsoSensiViewModel(
     fun deactivateBoosterAndRestore() {
         viewModelScope.launch {
             boosterScriptManager.deactivateAndRestore("Game Booster desactivado manualmente y Android restaurado.")
-            _uiState.update { it.copy(userMessage = "Scripts restaurados.") }
+                .onSuccess {
+                    _uiState.update { it.copy(userMessage = "Scripts restaurados.") }
+                }
+                .onFailure { error ->
+                    val report = (error as? BoosterDiagnosticException)?.report
+                        ?: ErrorReportStore.fromThrowable(
+                            title = "Error al restaurar Game Booster",
+                            source = "restaurar_modo_juego.sh",
+                            summary = error.localizedMessage ?: "No se pudo restaurar completamente.",
+                            throwable = error
+                        )
+                    _uiState.update {
+                        it.copy(
+                            errorMessage = report.summary,
+                            errorReport = report
+                        )
+                    }
+                }
         }
+    }
+
+    fun showShizukuErrorReport(message: String) {
+        val status = _uiState.value.shizukuStatus
+        val detail = ErrorReportBuilder.buildText(
+            title = "Error de Shizuku",
+            source = "ShizukuManager",
+            summary = message,
+            timestamp = ErrorReportStore.formatNow(),
+            deviceInfo = ErrorReportStore.deviceSummary(),
+            appInfo = ErrorReportStore.appSummary(),
+            extraDiagnostics = linkedMapOf(
+                "Estado" to status.connectionState.label,
+                "Android 11+" to status.isAndroid11OrAbove.toString(),
+                "Shizuku instalado" to status.isShizukuAppInstalled.toString(),
+                "Sui detectado" to status.isSuiDetected.toString(),
+                "Binder activo" to status.isBinderAlive.toString(),
+                "Permiso" to status.hasPermission.toString(),
+                "API version" to status.version.toString(),
+                "UID" to status.uid.toString()
+            ),
+            errorMessage = message
+        )
+        _uiState.update {
+            it.copy(
+                errorReport = ErrorReport(
+                    title = "Error de Shizuku",
+                    summary = message,
+                    detailText = detail,
+                    source = "ShizukuManager"
+                )
+            )
+        }
+    }
+
+    fun dismissErrorReport() {
+        _uiState.update { it.copy(errorReport = null) }
     }
 
     fun consumeUserMessage() {
@@ -368,7 +453,8 @@ class PulsoSensiViewModel(
         private val repository: ProfilePreferencesRepository,
         private val engine: SensitivityEngine,
         private val shizukuManager: ShizukuManager,
-        private val boosterScriptManager: BoosterScriptManager
+        private val boosterScriptManager: BoosterScriptManager,
+        private val errorReportStore: ErrorReportStore
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
@@ -377,7 +463,8 @@ class PulsoSensiViewModel(
                 repository = repository,
                 engine = engine,
                 shizukuManager = shizukuManager,
-                boosterScriptManager = boosterScriptManager
+                boosterScriptManager = boosterScriptManager,
+                errorReportStore = errorReportStore
             ) as T
         }
     }

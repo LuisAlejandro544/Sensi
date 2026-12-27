@@ -34,7 +34,8 @@ class MainActivity : ComponentActivity() {
                     repository = app.repository,
                     engine = app.sensitivityEngine,
                     shizukuManager = app.shizukuManager,
-                    boosterScriptManager = app.boosterScriptManager
+                    boosterScriptManager = app.boosterScriptManager,
+                    errorReportStore = app.errorReportStore
                 )
             )
             PulsoSensiTheme {
