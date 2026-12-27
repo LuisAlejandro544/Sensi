@@ -10,8 +10,8 @@ import com.pulsosensi.app.domain.model.SensitivityValues
 import com.pulsosensi.app.domain.model.WeaponClass
 import com.pulsosensi.app.domain.model.WeaponSensitivityResult
 import java.util.UUID
+import kotlin.math.pow
 import kotlin.math.roundToInt
-import kotlin.math.sqrt
 
 /**
  * Motor matemático puro y determinista de PulsoSensi.
@@ -58,27 +58,26 @@ class SensitivityEngine {
         )
 
         // 2. Factor físico de tamaño de pantalla:
-        // Pantallas más pequeñas ofrecen menos centímetros de arrastre útil para el pulgar,
-        // por lo que requieren un ligero incremento de sensibilidad; pantallas grandes o tablets
-        // tienen mayor recorrido físico y permiten mayor precisión con un valor menor.
+        // Pantallas compactas ofrecen menos recorrido físico de pulgar; paneles grandes
+        // requieren un recorte muy leve para no volar por encima del objetivo.
         val diagonalRefInches = 6.5f
         val diagonal = device.physicalDiagonalInches.coerceIn(4.2f, 13.5f)
         val displaySizeFactor = (diagonalRefInches / diagonal).let { raw ->
-            (1f + (raw - 1f) * 0.42f).coerceIn(0.84f, 1.14f)
+            (1f + (raw - 1f) * 0.25f).coerceIn(0.90f, 1.08f)
         }
         if (device.isUsingEstimatedPpi) {
             notes.add("El fabricante reportó xdpi/ydpi atípicos; se usó densityDpi (${device.densityDpi} dpi) como referencia física.")
         }
 
         // 3. Factor de frecuencia de refresco (Hz):
-        // En pantallas de 90/120/144Hz cada fotograma tiene menor latencia visual y táctil,
-        // permitiendo precisión algo más fina; en 60Hz se añade una ligera compensación de fluidez.
+        // En 60Hz el panel se siente más pesado y requiere mayor margen para levantar mira;
+        // en 90/120/144Hz la respuesta táctil ya es más fluida y solo se modera ligeramente.
         val hz = device.refreshRateHz.coerceIn(45f, 165f)
         val refreshRateFactor = when {
-            hz >= 140f -> 0.965f
-            hz >= 115f -> 0.978f
-            hz >= 85f -> 0.990f
-            else -> 1.022f
+            hz >= 140f -> 0.950f
+            hz >= 115f -> 0.970f
+            hz >= 85f -> 0.985f
+            else -> 1.040f
         }
         if (device.maxSupportedRefreshRateHz - device.refreshRateHz >= 25f) {
             notes.add(
@@ -87,38 +86,38 @@ class SensitivityEngine {
             )
         }
 
-        // 4. Factor de transición DPI:
-        // Si el usuario activa "Con DPI" y aumenta su swDp, la respuesta táctil de Android ya
-        // se vuelve más rápida por hardware; compensamos la sensibilidad dentro del juego para
-        // evitar sobre-giro excesivo. Si elige "Sin DPI", este factor vale exactamente 1.0.
-        val dpiTransitionFactor = if (request.dpiMode == DpiMode.WITH_DPI && recommendedDpi != currentDpi) {
-            sqrt(currentDpi.toFloat() / recommendedDpi.toFloat()).coerceIn(0.82f, 1.12f)
-        } else {
-            1.0f
+        // 4. Factor de transición DPI (curva suavizada dic-2026):
+        // - Sin DPI: si el equipo conserva un swDp bajo (<= 430 dp), necesita un empujón
+        //   extra en las barras del juego para que la mira no se quede pegada al pecho.
+        // - Con DPI: el aumento de swDp agiliza la respuesta; se compensa suavemente
+        //   con exponente 0.14 (evitando recortes bruscos que mataban el levantamiento).
+        val dpiTransitionFactor = when {
+            request.dpiMode == DpiMode.WITHOUT_DPI -> if (currentDpi <= 430) 1.040f else 1.00f
+            recommendedDpi != currentDpi -> (currentDpi.toFloat() / recommendedDpi.toFloat())
+                .pow(0.14f)
+                .coerceIn(0.92f, 1.05f)
+            else -> 1.0f
         }
 
         // 5. Factor de umbral táctil (scaledTouchSlop):
-        // Cuanto mayor es el umbral de píxeles antes de detectar arrastre respecto al ancho real,
-        // más pequeño impulso extra necesita el movimiento inicial.
         val slopFraction = device.touchSlopPx.toFloat() / device.shortSidePx.toFloat()
         val baselineSlopFraction = 0.022f
-        val touchSlopFactor = (1f + (slopFraction - baselineSlopFraction) * 3.0f).coerceIn(0.96f, 1.06f)
+        val touchSlopFactor = (1f + (slopFraction - baselineSlopFraction) * 2.4f).coerceIn(0.98f, 1.05f)
 
         // 6. Factor de relación de aspecto:
-        // Teléfonos muy alargados (20:9 / 21:9) ofrecen menos área vertical en horizontal.
         val aspect = device.aspectRatio.coerceIn(1.33f, 2.40f)
-        val aspectRatioFactor = (1f + (aspect - 1.95f) * 0.08f).coerceIn(0.94f, 1.05f)
+        val aspectRatioFactor = (1f + (aspect - 1.95f) * 0.06f).coerceIn(0.97f, 1.04f)
 
-        // 7. Factor de estabilidad de memoria / gama:
-        // Dispositivos con poca RAM pueden experimentar micro-tirones; reducir levemente
-        // la ganancia evita saltos bruscos de mira en esos fotogramas.
+        // 7. Factor de memoria / fluidez (corregido):
+        // Equipos de gama baja (2–3 GB RAM) tienen menor fluidez de respuesta táctil y en la
+        // práctica necesitan sensibilidades más altas para despegar la mira del pecho.
         val ramStabilityFactor = when {
-            device.isLowRamDevice || device.totalRamMb in 1..3200L -> 0.965f
-            device.totalRamMb in 3201L..4600L -> 0.985f
+            device.isLowRamDevice || device.totalRamMb in 1..3400L -> 1.045f
+            device.totalRamMb in 3401L..6200L -> 1.015f
             else -> 1.00f
         }
-        if (ramStabilityFactor < 1.0f) {
-            notes.add("Compensación de estabilidad aplicada por memoria RAM limitada (${String.format(java.util.Locale.US, "%.1f", device.totalRamGb)} GB).")
+        if (ramStabilityFactor > 1.0f) {
+            notes.add("Impulso adicional aplicado por gama de RAM (${String.format(java.util.Locale.US, "%.1f", device.totalRamGb)} GB) para evitar mira pesada.")
         }
 
         // 8. Factor de agarre (dedos) y ajuste fino manual (-10% a +10%).
@@ -128,12 +127,9 @@ class SensitivityEngine {
         // 9. Factor real de calibración táctil (solo si el usuario deslizó en el panel).
         val calibrationSample = request.calibrationSample
         val calibrationFactor = if (calibrationSample != null && calibrationSample.averageSpeedCmPerSec > 0f) {
-            // Referencia: velocidad media cómoda de barrido de pulgar = 18.0 cm/s.
-            // Si el jugador mueve el dedo más rápido que el promedio, bajamos ligeramente
-            // la sensibilidad para no pasarse; si mueve más lento, la subimos.
             val speedRefCmPerSec = 18.0f
             val ratio = speedRefCmPerSec / calibrationSample.averageSpeedCmPerSec.coerceIn(6f, 45f)
-            (1f + (ratio - 1f) * 0.22f).coerceIn(0.88f, 1.14f).also {
+            (1f + (ratio - 1f) * 0.18f).coerceIn(0.91f, 1.11f).also {
                 notes.add(
                     "Calibración táctil real integrada (${calibrationSample.sampleCount} muestras, " +
                         "${String.format(java.util.Locale.US, "%.1f", calibrationSample.averageSpeedCmPerSec)} cm/s)."
@@ -153,9 +149,9 @@ class SensitivityEngine {
                 gripFactor *
                 calibrationFactor *
                 fineTuneFactor
-            ).coerceIn(0.68f, 1.28f)
+            ).coerceIn(0.80f, 1.24f)
 
-        val effectiveBaseRatio = (request.preference.baseRatio * combinedFactor).coerceIn(0.32f, 0.99f)
+        val effectiveBaseRatio = (request.preference.baseRatio * combinedFactor).coerceIn(0.60f, 1.00f)
 
         // Promedio de multiplicadores de todas las armas seleccionadas para el perfil unificado.
         val avgGeneral = weapons.map { it.generalMultiplier }.average().toFloat()
@@ -182,9 +178,10 @@ class SensitivityEngine {
             request = request,
             extraOffset = avgButtonOffset
         )
-        val fireButtonPercent = ((baseFireButtonDp.toFloat() / device.smallestWidthDp.coerceAtLeast(300)) * 100f)
+        // Escala visual recomendada del botón de disparo dentro del juego (rango competitivo 40% - 52%).
+        val fireButtonPercent = ((baseFireButtonDp - 38f) / (72f - 38f) * 12f + 40f)
             .roundToInt()
-            .coerceIn(10, 28)
+            .coerceIn(40, 52)
 
         // Sub-perfiles individuales por cada arma elegida.
         val weaponResults = weapons.map { weapon ->
@@ -368,12 +365,12 @@ class SensitivityEngine {
         }
 
         return SensitivityValues(
-            general = compute(1.06f, generalMul),
-            redDot = compute(0.95f, redDotMul),
-            scope2x = compute(0.84f, scope2xMul),
-            scope4x = compute(0.71f, scope4xMul),
-            sniperScope = compute(0.46f, sniperMul),
-            freeLook = compute(0.68f, freeLookMul)
+            general = compute(1.00f, generalMul),
+            redDot = compute(1.01f, redDotMul),
+            scope2x = compute(0.90f, scope2xMul),
+            scope4x = compute(0.81f, scope4xMul),
+            sniperScope = compute(0.58f, sniperMul),
+            freeLook = compute(0.44f, freeLookMul)
         )
     }
 

@@ -85,7 +85,38 @@ class SensitivityEngineTest {
         )
         assertEquals(411, result.currentDpi)
         assertEquals(411, result.recommendedDpi)
-        assertEquals(1.0f, result.breakdown.dpiTransitionFactor)
+        assertEquals(1.04f, result.breakdown.dpiTransitionFactor)
+    }
+
+    @Test
+    fun curva_dic2026_coloca_valores_media_en_rango_competitivo() {
+        val device = samplePhone(widthPx = 1080, heightPx = 2400, swDp = 392, hz = 120f, ramMb = 6144L)
+        val result = engine.generate(
+            device,
+            SensitivityRequest(
+                preference = SensitivityPreference.MEDIUM,
+                dpiMode = DpiMode.WITHOUT_DPI,
+                selectedWeapons = listOf(WeaponClass.ASSAULT_RIFLE, WeaponClass.SMG)
+            )
+        )
+        assertTrue(result.unifiedValues.general in 170..200)
+        assertTrue(result.unifiedValues.redDot in 170..200)
+        assertTrue(result.unifiedValues.scope2x in 148..185)
+        assertTrue(result.unifiedValues.scope4x in 130..168)
+        assertTrue(result.unifiedValues.sniperScope in 85..125)
+        assertTrue(result.unifiedValues.freeLook in 55..100)
+        assertTrue(result.fireButtonPercent in 40..52)
+    }
+
+    @Test
+    fun equipo_ram_baja_recibe_impulso_para_evitar_mira_pesada() {
+        val lowRam = samplePhone(ramMb = 3072L, isLowRam = true, hz = 60f)
+        val highRam = samplePhone(ramMb = 8192L, isLowRam = false, hz = 60f)
+        val req = SensitivityRequest(preference = SensitivityPreference.LOW, dpiMode = DpiMode.WITH_DPI)
+        val lowRes = engine.generate(lowRam, req)
+        val highRes = engine.generate(highRam, req)
+        assertTrue(lowRes.breakdown.ramStabilityFactor > highRes.breakdown.ramStabilityFactor)
+        assertTrue(lowRes.unifiedValues.general >= highRes.unifiedValues.general)
     }
 
     @Test
@@ -101,8 +132,8 @@ class SensitivityEngineTest {
     @Test
     fun preferencia_alta_genera_mayor_sensibilidad_que_baja() {
         val device = samplePhone()
-        val low = engine.generate(device, SensitivityRequest(preference = SensitivityPreference.LOW))
-        val high = engine.generate(device, SensitivityRequest(preference = SensitivityPreference.HIGH))
+        val low = engine.generate(device, SensitivityRequest(preference = SensitivityPreference.LOW, dpiMode = DpiMode.WITH_DPI))
+        val high = engine.generate(device, SensitivityRequest(preference = SensitivityPreference.HIGH, dpiMode = DpiMode.WITH_DPI))
         assertTrue(high.unifiedValues.general > low.unifiedValues.general)
         assertTrue(high.unifiedValues.redDot > low.unifiedValues.redDot)
     }
@@ -154,6 +185,8 @@ class SensitivityEngineTest {
         val slow = engine.generate(
             device,
             SensitivityRequest(
+                preference = SensitivityPreference.LOW,
+                dpiMode = DpiMode.WITH_DPI,
                 calibrationSample = TouchCalibrationSample(
                     averageSpeedCmPerSec = 9.0f,
                     averageDistanceCm = 3.0f,
@@ -165,6 +198,8 @@ class SensitivityEngineTest {
         val fast = engine.generate(
             device,
             SensitivityRequest(
+                preference = SensitivityPreference.LOW,
+                dpiMode = DpiMode.WITH_DPI,
                 calibrationSample = TouchCalibrationSample(
                     averageSpeedCmPerSec = 32.0f,
                     averageDistanceCm = 4.2f,

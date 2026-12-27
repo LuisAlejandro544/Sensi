@@ -12,21 +12,21 @@ enum class SensitivityPreference(
 ) {
     LOW(
         displayName = "Baja (Control)",
-        description = "Mayor precisión y menos sobre-giro. Ideal para mantener estabilidad a media y larga distancia.",
-        baseRatio = 0.62f,
-        dpiDeltaRatio = -0.04f
+        description = "Control estable para media y larga distancia sin perder capacidad de subir mira.",
+        baseRatio = 0.80f,
+        dpiDeltaRatio = 0.22f
     ),
     MEDIUM(
         displayName = "Media (Equilibrada)",
-        description = "Balance real entre velocidad de giro y control fino de mira para todo tipo de partidas.",
-        baseRatio = 0.76f,
-        dpiDeltaRatio = 0.14f
+        description = "Balance competitivo dic-2026 entre levantamiento rápido a la cabeza y estabilidad.",
+        baseRatio = 0.89f,
+        dpiDeltaRatio = 0.42f
     ),
     HIGH(
         displayName = "Alta (Agresiva)",
-        description = "Respuesta inmediata para giros de 180°, levantamientos rápidos y reflejos cercanos.",
-        baseRatio = 0.89f,
-        dpiDeltaRatio = 0.32f
+        description = "Respuesta explosiva para levantamientos cortos, escopetas y giros de 180°.",
+        baseRatio = 0.96f,
+        dpiDeltaRatio = 0.56f
     )
 }
 
@@ -57,20 +57,20 @@ enum class GripStyle(
     TWO_FINGERS(
         displayName = "2 dedos (Pulgares)",
         description = "Control clásico con pulgares; requiere un botón de disparo cómodo y fácil de alcanzar.",
-        speedFactor = 1.03f,
-        fireButtonFactor = 1.04f
+        speedFactor = 1.02f,
+        fireButtonFactor = 1.03f
     ),
     THREE_FINGERS(
         displayName = "3 dedos",
         description = "Un dedo superior dedica control independiente, permitiendo mayor precisión en movimiento.",
-        speedFactor = 0.99f,
-        fireButtonFactor = 0.97f
+        speedFactor = 1.00f,
+        fireButtonFactor = 0.98f
     ),
     FOUR_FINGERS(
         displayName = "4+ dedos (Garra)",
-        description = "Control simultáneo avanzado; permite bajar un poco el sobre-giro sin perder rapidez.",
-        speedFactor = 0.96f,
-        fireButtonFactor = 0.92f
+        description = "Control simultáneo avanzado; mantiene buena subida de mira con ligera contención de sobre-giro.",
+        speedFactor = 0.985f,
+        fireButtonFactor = 0.94f
     )
 }
 
