@@ -2,6 +2,9 @@
 // Usa AGP 9.5.0 con soporte nativo de Kotlin 2.5.0, Jetpack Compose BOM 2026.12.00
 // y empaquetado universal compatible con arquitecturas de 32 bits (armeabi-v7a)
 // y 64 bits (arm64-v8a, x86_64) listo para distribuir en tiendas de APK de terceros.
+import org.gradle.api.tasks.bundling.Jar
+import org.gradle.api.tasks.compile.JavaCompile
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -82,6 +85,24 @@ kotlin {
     jvmToolchain(17)
 }
 
+// Compila únicamente el stub `android.content.pm.IPackageManager` como dependencia
+// compileOnly (NO se empaqueta en el APK final) para que ShizukuPackageManager.java
+// use exactamente la firma oficial sin plugins frágiles en AGP 9.5.0.
+val compileHiddenApiStub by tasks.registering(JavaCompile::class) {
+    source = fileTree("hidden-api-stub") { include("**/*.java") }
+    destinationDirectory.set(layout.buildDirectory.dir("hidden-api-stub/classes"))
+    classpath = files(androidComponents.sdkComponents.bootClasspath)
+    sourceCompatibility = "17"
+    targetCompatibility = "17"
+}
+
+val hiddenApiStubJar by tasks.registering(Jar::class) {
+    dependsOn(compileHiddenApiStub)
+    from(compileHiddenApiStub.map { it.destinationDirectory })
+    archiveFileName.set("hidden-api-stub.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("hidden-api-stub/libs"))
+}
+
 dependencies {
     // Base AndroidX y Compose
     implementation(libs.androidx.core.ktx)
@@ -106,6 +127,12 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
+
+    // Integración oficial de Shizuku / Sui (MIT) y HiddenApiBypass (Apache-2.0)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
+    implementation(libs.hidden.api.bypass)
+    compileOnly(files(hiddenApiStubJar.flatMap { it.archiveFile }))
 
     // Herramientas de depuración y vistas previas
     debugImplementation(libs.androidx.compose.ui.tooling)

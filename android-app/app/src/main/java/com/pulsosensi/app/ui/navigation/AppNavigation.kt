@@ -38,6 +38,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.pulsosensi.app.data.shizuku.ShizukuManager
 import com.pulsosensi.app.ui.components.TouchCalibrationDialog
 import com.pulsosensi.app.ui.screens.DeviceAuditScreen
 import com.pulsosensi.app.ui.screens.HomeScreen
@@ -45,6 +46,7 @@ import com.pulsosensi.app.ui.screens.ProfilesScreen
 import com.pulsosensi.app.ui.screens.QuestionnaireScreen
 import com.pulsosensi.app.ui.screens.ResultScreen
 import com.pulsosensi.app.ui.screens.SettingsScreen
+import com.pulsosensi.app.ui.screens.ShizukuScreen
 import com.pulsosensi.app.ui.screens.VideoAnalysisScreen
 import kotlinx.coroutines.launch
 import com.pulsosensi.app.ui.state.PulsoSensiViewModel
@@ -62,6 +64,7 @@ sealed class AppRoute(val route: String, val title: String) {
     data object Device : AppRoute("device", "Dispositivo")
     data object Profiles : AppRoute("profiles", "Perfiles")
     data object VideoAnalysis : AppRoute("video_analysis", "Analizar video")
+    data object Shizuku : AppRoute("shizuku", "Shizuku")
     data object Settings : AppRoute("settings", "Ajustes")
 }
 
@@ -84,7 +87,10 @@ private val bottomTabs = listOf(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppNavigation(viewModel: PulsoSensiViewModel) {
+fun AppNavigation(
+    viewModel: PulsoSensiViewModel,
+    shizukuManager: ShizukuManager
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -131,6 +137,7 @@ fun AppNavigation(viewModel: PulsoSensiViewModel) {
 
     val isSecondaryScreen = currentRoute == AppRoute.Results.route ||
         currentRoute == AppRoute.VideoAnalysis.route ||
+        currentRoute == AppRoute.Shizuku.route ||
         currentRoute == AppRoute.Settings.route
     val topBarTitle = when (currentRoute) {
         AppRoute.Home.route -> AppRoute.Home.title
@@ -139,6 +146,7 @@ fun AppNavigation(viewModel: PulsoSensiViewModel) {
         AppRoute.Device.route -> "Auditoría de equipo"
         AppRoute.Profiles.route -> AppRoute.Profiles.title
         AppRoute.VideoAnalysis.route -> AppRoute.VideoAnalysis.title
+        AppRoute.Shizuku.route -> "Shizuku y Game Booster"
         AppRoute.Settings.route -> AppRoute.Settings.title
         else -> AppRoute.Home.title
     }
@@ -220,6 +228,9 @@ fun AppNavigation(viewModel: PulsoSensiViewModel) {
                     onOpenVideoAnalysis = {
                         navController.navigate(AppRoute.VideoAnalysis.route)
                     },
+                    onOpenShizuku = {
+                        navController.navigate(AppRoute.Shizuku.route)
+                    },
                     onRefreshHardware = { viewModel.refreshHardware() },
                     onOpenProfileResult = { profile ->
                         viewModel.openSavedProfile(profile)
@@ -295,6 +306,17 @@ fun AppNavigation(viewModel: PulsoSensiViewModel) {
                         viewModel.saveTouchCalibration(sample)
                         navController.popBackStack()
                     },
+                    onNotify = { message -> showQuickMessage(message) }
+                )
+            }
+
+            composable(AppRoute.Shizuku.route) {
+                ShizukuScreen(
+                    status = uiState.shizukuStatus,
+                    onRefreshStatus = { viewModel.refreshShizukuStatus() },
+                    onRequestPermission = { viewModel.requestShizukuPermission() },
+                    onCreateOpenShizukuIntent = shizukuManager::createOpenShizukuIntent,
+                    onCreateDownloadShizukuIntent = shizukuManager::createDownloadShizukuIntent,
                     onNotify = { message -> showQuickMessage(message) }
                 )
             }

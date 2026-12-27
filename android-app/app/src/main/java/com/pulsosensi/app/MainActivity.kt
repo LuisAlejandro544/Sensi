@@ -15,23 +15,45 @@ import com.pulsosensi.app.ui.theme.PulsoSensiTheme
  * navegación multipantalla (Inicio, Asistente, Resultados, Dispositivo, Perfiles y Ajustes).
  */
 class MainActivity : ComponentActivity() {
+    private lateinit var shizukuManager: com.pulsosensi.app.data.shizuku.ShizukuManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
         val app = application as PulsoSensiApp
+        shizukuManager = app.shizukuManager
+        shizukuManager.start()
 
         setContent {
             val viewModel: PulsoSensiViewModel = viewModel(
                 factory = PulsoSensiViewModel.Factory(
                     telemetryReader = app.telemetryReader,
                     repository = app.repository,
-                    engine = app.sensitivityEngine
+                    engine = app.sensitivityEngine,
+                    shizukuManager = app.shizukuManager
                 )
             )
             PulsoSensiTheme {
-                AppNavigation(viewModel = viewModel)
+                AppNavigation(
+                    viewModel = viewModel,
+                    shizukuManager = app.shizukuManager
+                )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::shizukuManager.isInitialized) {
+            shizukuManager.refreshStatus()
+        }
+    }
+
+    override fun onDestroy() {
+        if (::shizukuManager.isInitialized) {
+            shizukuManager.release()
+        }
+        super.onDestroy()
     }
 }

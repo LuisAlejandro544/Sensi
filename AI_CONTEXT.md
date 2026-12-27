@@ -5,12 +5,12 @@ Resumen denso del estado técnico, decisiones y restricciones reales de **PulsoS
 ## Propósito y arquitectura
 
 - **Raíz web (`src/App.tsx`)**: solo muestra `<h1>Hello World</h1>` centrado para que el entorno web compile y pase lint. No agregar lógica de negocio allí.
-- **App real (`android-app/`)**: aplicación Android nativa en **Kotlin + Jetpack Compose** con motor nativo en **Rust** integrado por JNI para analizar videos grabados con «Mostrar toques» de Android.
-- **Flujo de usuario**: multipantalla (Inicio, Asistente, Resultado, Auditoría de equipo, Perfiles, Analizar video, Ajustes). Nunca concentrar todo en una sola pantalla.
+- **App real (`android-app/`)**: aplicación Android nativa en **Kotlin + Jetpack Compose** con motor nativo en **Rust** integrado por JNI (análisis de video con «Mostrar toques») y soporte oficial de **Shizuku / Sui** (`13.1.5`) como base para el Game Booster exclusivo de Free Fire.
+- **Flujo de usuario**: multipantalla (Inicio, Asistente, Resultado, Auditoría de equipo, Perfiles, Analizar video, Shizuku y Game Booster, Ajustes). Nunca concentrar todo en una sola pantalla.
 
 ## Versiones verificadas (diciembre 2026)
 
-- **Android / Kotlin**: AGP `9.5.0` (Kotlin integrado — **no** aplicar `org.jetbrains.kotlin.android`), Gradle `9.9.4`, Kotlin `2.5.0`, Compose BOM `2026.12.00`, `material-icons-extended:1.7.8`, `core-ktx:1.20.0`, `lifecycle:2.11.1`, `activity-compose:1.13.1`, `navigation-compose:2.10.2`, `kotlinx-coroutines-android:1.11.0`, `datastore-preferences:1.3.0`, `kotlinx-serialization-json:1.13.0`, `junit:4.13.2`.
+- **Android / Kotlin**: AGP `9.5.0` (Kotlin integrado — **no** aplicar `org.jetbrains.kotlin.android`), Gradle `9.9.4`, Kotlin `2.5.0`, Compose BOM `2026.12.00`, `material-icons-extended:1.7.8`, `core-ktx:1.20.0`, `lifecycle:2.11.1`, `activity-compose:1.13.1`, `navigation-compose:2.10.2`, `kotlinx-coroutines-android:1.11.0`, `datastore-preferences:1.3.0`, `kotlinx-serialization-json:1.13.0`, `dev.rikka.shizuku:api/provider:13.1.5` (MIT), `org.lsposed.hiddenapibypass:hiddenapibypass:4.3` (Apache-2.0), `junit:4.13.2`.
 - **SDK**: `minSdk = 24`, `compileSdk = release(37) { minorApiLevel = 1 }`, `targetSdk = 37`, JDK `17`.
 - **Rust**: `1.101.0` (`rust-toolchain.toml`), targets `armv7-linux-androideabi`, `aarch64-linux-android`, `x86_64-linux-android`.
 - **Crates Rust**: `jni = "0.21.1"` (API clásica estable; `#[allow(unused_mut)] mut env: JNIEnv` en funciones JNI), `serde = "1.0"` (`derive`), `serde_json = "1.0"`.
@@ -21,8 +21,8 @@ Resumen denso del estado técnico, decisiones y restricciones reales de **PulsoS
 1. **Sin PC**: el usuario compila exclusivamente mediante GitHub Actions y descarga el APK desde su teléfono.
 2. **Solo APK Debug en CI** por ahora (`PulsoSensi-Debug-APK`); no añadir build Release hasta que el usuario lo pida.
 3. **Distribución en tiendas de terceros** (Uptodown, APK externo), no Google Play.
-4. **Sin marcas registradas** en nombres de archivos, paquetes o identificadores riesgosos. Usar nombres descriptivos neutrales (`GameFpsMode`, `VideoAnalysisScreen`, etc.).
-5. **Seguridad y legitimidad**: sin root, sin `persist.sys.*`, sin Shizuku, sin `AccessibilityService` y sin superposiciones (overlays) sobre el juego.
+4. **Enfoque exclusivo**: la app y su Game Booster vía Shizuku están enfocados en **Free Fire** (`com.dts.freefireth` / `com.dts.freefiremax`). El **Game Booster con Shizuku requiere Android 11+ (API 30+)**, manteniendo `minSdk = 24` para el resto de la app.
+5. **Seguridad y legitimidad**: sin `persist.sys.*`, sin root obligatorio, sin `AccessibilityService` y sin superposiciones (overlays). **Shizuku/Sui sí está integrado** (`ShizukuProvider` + `ShizukuManager` + `ShizukuPackageManager.java` compilado con stub `compileOnly` en `android-app/app/hidden-api-stub/`).
 6. **Sin dependencias copyleft** ni librerías que obliguen a publicar el código o dar créditos; mantener Apache-2.0 / MIT.
 7. **Sin fallback en Kotlin para funciones asignadas a Rust**: `RustVideoBridge` debe cargar `libpulso_video_analyzer.so` directamente para 32 y 64 bits.
 8. **Rust en CI/pruebas**: ejecutar `cargo check`, `cargo test` y `cargo clean` para no conservar `target/`.

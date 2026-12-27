@@ -25,7 +25,10 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │   │       └── tracker.rs             # Núcleo puro en Rust: detección de punto blanco, segmentación y tests
 │   └── app/
 │       ├── build.gradle.kts           # Configuración :app (compileSdk 37.1, minSdk 24, ABIs, jniLibs)
-│       ├── proguard-rules.pro         # Reglas keep para kotlinx.serialization y JNI RustVideoBridge
+│       ├── proguard-rules.pro         # Reglas keep para kotlinx.serialization, RustVideoBridge y Shizuku
+│       ├── hidden-api-stub/           # Stub compileOnly de android.content.pm.IPackageManager (no entra al APK)
+│       │   └── android/content/pm/
+│       │       └── IPackageManager.java
 │       └── src/
 │           ├── main/
 │           │   ├── AndroidManifest.xml # Permisos mínimos, orientación y configuración de MainActivity
@@ -37,6 +40,9 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │   │   │   └── DeviceTelemetryReader.kt # Lectura real de pantalla, RAM, sensores y ABIs
 │           │   │   │   ├── storage/
 │           │   │   │   │   └── ProfilePreferencesRepository.kt # Persistencia local DataStore + JSON
+│           │   │   │   ├── shizuku/
+│           │   │   │   │   ├── ShizukuManager.kt # Ciclo de vida del binder, Android 11+, permisos, Sui y Free Fire
+│           │   │   │   │   └── ShizukuPackageManager.java # IPackageManager + ShizukuBinderWrapper + grantRuntimePermission exacto
 │           │   │   │   └── video/
 │           │   │   │       ├── RustVideoBridge.kt # Declaración JNI de libpulso_video_analyzer.so
 │           │   │   │       └── VideoFrameAnalyzer.kt # Extracción de frames y streaming hacia Rust
@@ -47,6 +53,7 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │   │       ├── DeviceProfile.kt  # Modelo físico del dispositivo y métricas derivadas
 │           │   │   │       ├── GameFpsMode.kt    # Enum de FPS (Normal/60/90/120) y VideoAnalysisResult
 │           │   │   │       ├── SensitivityModels.kt # Modelos de perfil, calibración y resultados
+│           │   │   │       ├── ShizukuModels.kt  # Modelos puros y ShizukuStateResolver
 │           │   │   │       └── WeaponClass.kt    # Categorías de arma y offsets de sensibilidad/botón
 │           │   │   └── ui/
 │           │   │       ├── components/
@@ -62,6 +69,7 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │   │       │   ├── DeviceAuditScreen.kt  # Auditoría completa de hardware y calibración táctil
 │           │   │       │   ├── ProfilesScreen.kt     # Lista, apertura, copia y borrado de perfiles guardados
 │           │   │       │   ├── VideoAnalysisScreen.kt # Selector FPS, video, ROI táctil y salida de Rust
+│           │   │       │   ├── ShizukuScreen.kt      # Estado, permiso, diagnóstico y guía de Shizuku/Sui
 │           │   │       │   └── SettingsScreen.kt     # Preferencias de app y limpieza de historial
 │           │   │       ├── state/
 │           │   │       │   └── PulsoSensiViewModel.kt # Estado reactivo UI y formateo de texto exportable
@@ -75,7 +83,8 @@ Descripción fiel de la organización actual de archivos y carpetas del proyecto
 │           │       └── values/                   # colors.xml, strings.xml y themes.xml
 │           └── test/
 │               └── java/com/pulsosensi/app/domain/
-│                   └── SensitivityEngineTest.kt  # Pruebas unitarias JUnit 4 del motor de sensibilidad
+│                   ├── SensitivityEngineTest.kt  # Pruebas unitarias JUnit 4 del motor de sensibilidad
+│                   └── ShizukuStateResolverTest.kt # Pruebas unitarias JUnit 4 del estado Shizuku/Sui
 ├── src/                                          # Vista web mínima ("Hello World") para entorno web
 │   ├── App.tsx
 │   ├── index.css

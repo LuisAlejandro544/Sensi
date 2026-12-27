@@ -16,9 +16,8 @@ Reglas obligatorias que deben seguir cualquier desarrollador o asistente de IA q
 - Usa corrutinas de forma responsable: I/O y lectura de video en `Dispatchers.IO` o `Dispatchers.Default`, nunca trabajo pesado en el hilo principal.
 - Mantén `compileSdk = release(37) { minorApiLevel = 1 }` y `org.junit.Test` en pruebas unitarias JVM.
 - No apliques `org.jetbrains.kotlin.android` (AGP `9.5.0` ya incluye Kotlin integrado).
-- No uses `persist.sys.*`, permisos root, Shizuku, accesibilidad ni superposiciones (overlays).
-- Evita marcas protegidas por derechos de autor en nombres de archivos, clases o rutas.
-- Usa dependencias funcionales con licencias permisivas (Apache-2.0 / MIT). Prohibidas dependencias copyleft que obliguen a abrir el código o dar créditos.
+- No uses `persist.sys.*`, permisos root obligatorios, accesibilidad ni superposiciones (overlays). **Shizuku/Sui sí está autorizado** para el apartado de Game Booster exclusivo de Free Fire en **Android 11+ (API 30+)** (ver `data/shizuku/`).
+- Usa licencias permisivas (Apache-2.0 / MIT). Prohibidas dependencias copyleft que obliguen a abrir el código o dar créditos.
 - Al añadir `Modifier.padding`, `Icons.*`, `Slider` u otros APIs de Compose, verifica explícitamente todos los imports para evitar errores de compilación en CI.
 
 ## 3. Reglas específicas de Rust

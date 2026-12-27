@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.pulsosensi.app.data.hardware.DeviceTelemetryReader
+import com.pulsosensi.app.data.shizuku.ShizukuManager
 import com.pulsosensi.app.data.storage.AppSettings
 import com.pulsosensi.app.data.storage.ProfilePreferencesRepository
 import com.pulsosensi.app.domain.engine.SensitivityEngine
@@ -14,6 +15,7 @@ import com.pulsosensi.app.domain.model.SensitivityPreference
 import com.pulsosensi.app.domain.model.SensitivityProfile
 import com.pulsosensi.app.domain.model.SensitivityRequest
 import com.pulsosensi.app.domain.model.SensitivityScale
+import com.pulsosensi.app.domain.model.ShizukuStatus
 import com.pulsosensi.app.domain.model.TouchCalibrationSample
 import com.pulsosensi.app.domain.model.WeaponClass
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +38,7 @@ data class PulsoSensiUiState(
     val currentResult: SensitivityProfile? = null,
     val savedProfiles: List<SensitivityProfile> = emptyList(),
     val lastCalibration: TouchCalibrationSample? = null,
+    val shizukuStatus: ShizukuStatus = ShizukuStatus(),
     val settings: AppSettings = AppSettings(),
     val userMessage: String? = null,
     val errorMessage: String? = null
@@ -49,7 +52,8 @@ data class PulsoSensiUiState(
 class PulsoSensiViewModel(
     private val telemetryReader: DeviceTelemetryReader,
     private val repository: ProfilePreferencesRepository,
-    private val engine: SensitivityEngine
+    private val engine: SensitivityEngine,
+    private val shizukuManager: ShizukuManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PulsoSensiUiState())
@@ -57,7 +61,16 @@ class PulsoSensiViewModel(
 
     init {
         observeLocalStorage()
+        observeShizuku()
         refreshHardware()
+    }
+
+    private fun observeShizuku() {
+        viewModelScope.launch {
+            shizukuManager.statusFlow.collect { status ->
+                _uiState.update { it.copy(shizukuStatus = status) }
+            }
+        }
     }
 
     private fun observeLocalStorage() {
@@ -268,6 +281,18 @@ class PulsoSensiViewModel(
         }
     }
 
+    fun refreshShizukuStatus() {
+        shizukuManager.refreshStatus()
+        _uiState.update { it.copy(userMessage = "Estado de Shizuku actualizado.") }
+    }
+
+    fun requestShizukuPermission() {
+        val message = shizukuManager.requestPermission()
+        if (!message.isNullOrBlank()) {
+            _uiState.update { it.copy(userMessage = message) }
+        }
+    }
+
     fun consumeUserMessage() {
         _uiState.update { it.copy(userMessage = null) }
     }
@@ -309,11 +334,12 @@ class PulsoSensiViewModel(
     class Factory(
         private val telemetryReader: DeviceTelemetryReader,
         private val repository: ProfilePreferencesRepository,
-        private val engine: SensitivityEngine
+        private val engine: SensitivityEngine,
+        private val shizukuManager: ShizukuManager
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return PulsoSensiViewModel(telemetryReader, repository, engine) as T
+            return PulsoSensiViewModel(telemetryReader, repository, engine, shizukuManager) as T
         }
     }
 }

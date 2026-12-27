@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Devices
@@ -72,6 +73,7 @@ fun HomeScreen(
     onOpenProfiles: () -> Unit,
     onOpenCalibration: () -> Unit,
     onOpenVideoAnalysis: () -> Unit,
+    onOpenShizuku: () -> Unit,
     onRefreshHardware: () -> Unit,
     onOpenProfileResult: (SensitivityProfile) -> Unit
 ) {
@@ -279,6 +281,17 @@ fun HomeScreen(
                 icon = Icons.Rounded.Videocam,
                 accent = SignalCyan,
                 onClick = onOpenVideoAnalysis,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        item {
+            QuickActionTile(
+                title = "Shizuku / Game Booster",
+                subtitle = "Estado: ${uiState.shizukuStatus.connectionState.label} · Base para Free Fire",
+                icon = Icons.Rounded.AdminPanelSettings,
+                accent = if (uiState.shizukuStatus.isReadyForBooster) SignalEmerald else SignalOrange,
+                onClick = onOpenShizuku,
                 modifier = Modifier.fillMaxWidth()
             )
         }

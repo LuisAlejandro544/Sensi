@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Manifiesto principal de PulsoSensi.
-  No solicita permisos intrusivos ni de Internet: toda la lectura de hardware
-  (DisplayMetrics, WindowManager, ActivityManager, ViewConfiguration, SensorManager)
-  funciona 100% local y sin root ni propiedades del sistema persist.sys.*.
+  Incluye ShizukuProvider oficial para enlazar con Shizuku/Sui (con soporte automático
+  de Sui desde v12.1.0) sin usar root obligatorio ni propiedades persist.sys.*.
+  Se conserva minSdk = 24; HiddenApiBypass solo se invoca en Android 9+ (API 28+).
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-sdk tools:overrideLibrary="org.lsposed.hiddenapibypass" />
+
+    <!-- Permite detectar Shizuku y las ediciones de Free Fire en Android 11+ (visibilidad de paquetes) -->
+    <queries>
+        <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="com.dts.freefireth" />
+        <package android:name="com.dts.freefiremax" />
+    </queries>
 
     <application
         android:name=".PulsoSensiApp"
@@ -26,6 +36,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Proveedor oficial de Shizuku protegido con INTERACT_ACROSS_USERS_FULL -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
     </application>
 

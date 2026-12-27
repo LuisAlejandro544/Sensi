@@ -26,3 +26,9 @@
     *;
 }
 
+# Conservar clases e interfaces Binder de Shizuku, Sui y HiddenApiBypass.
+-keep class rikka.shizuku.** { *; }
+-keep class rikka.sui.** { *; }
+-keep class moe.shizuku.** { *; }
+-keep class org.lsposed.hiddenapibypass.** { *; }
+-keep class com.pulsosensi.app.data.shizuku.ShizukuPackageManager { *; }
